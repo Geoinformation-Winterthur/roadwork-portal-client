@@ -4,7 +4,7 @@
   <header class="page-heading">
     <div class="page-heading-row">
       <h2>
-        Bauvorhaben und Bedarfe – Analysen
+        Bauvorhaben und Bedarfe – Analyse
         <span class="page-count">({{ filteredProjectCount }} / {{ timelineProjects.length }})</span>
       </h2>
 
@@ -58,6 +58,10 @@
     </p>
   </header>
 
+<div *ngIf="showChart" style="padding: 4px 12px;">
+  <label><input type="checkbox" [checked]="showTimelineStatus" (change)="toggleTimelineStatus()"> Aktuellen Status / Teilphase anzeigen</label>
+</div>
+
 <div class="gantt-phase-legend" *ngIf="showChart && ganttColorMode === 'phases'" aria-label="Farblegende der Projektphasen">
   <span *ngFor="let phase of ganttPhaseLegend" class="gantt-phase-legend-item">
     <span class="gantt-phase-swatch" [style.background-color]="phase.color"></span>
@@ -70,8 +74,7 @@
   <div class="gantt-selector-actions">
     <button type="button" (click)="ganttSelectAll(true)">Alle anzeigen</button>
     <button type="button" (click)="ganttSelectAll(false)">Alle ausblenden</button>
-    <label><input type="checkbox" [checked]="ganttIsSelected('Projektzeitraum')" (change)="ganttToggle('Projektzeitraum', $any($event.target).checked)"> Projektzeitraum</label>
-    <label><input type="checkbox" [checked]="ganttIsSelected('Bauausführung')" (change)="ganttToggle('Bauausführung', $any($event.target).checked)"> Bauausführung effektiv</label>
+    <label><input type="checkbox" [checked]="ganttIsSelected('Bauausführung')" (change)="ganttToggle('Bauausführung', $any($event.target).checked)"> Bauausführung</label>
   </div>
   <div class="gantt-selector-groups">
     <fieldset *ngFor="let group of ganttGroups">

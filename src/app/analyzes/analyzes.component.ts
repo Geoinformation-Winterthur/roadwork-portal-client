@@ -25,6 +25,7 @@ import {
   SelectionChangedEvent
 } from 'ag-grid-community';
 import * as echarts from 'echarts';
+import { StatusHelper } from 'src/helper/status-helper';
 import { environment } from 'src/environments/environment';
 import { RoadWorkNeedService } from 'src/services/roadwork-need.service';
 import { RoadWorkActivityService } from 'src/services/roadwork-activity.service';
@@ -47,6 +48,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   analysisPanelsRef?: ElementRef<HTMLDivElement>;
 
   apiUrl = environment.apiUrl;
+  private readonly enableMinorWorks = (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true;
 
   private roadWorkNeedService: RoadWorkNeedService;
   private roadWorkActivityService: RoadWorkActivityService;
@@ -209,12 +211,15 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     '6': '#ed7d31'
   };
 
+  private readonly statusInfo = new Map(StatusHelper.getStatuses().map(entry => [entry.key, entry.info] as const));
+
   readonly ganttPhaseLegend = [
     { label: 'Phase 1', color: this.PHASE_COLORS['1'] },
     { label: 'Phase 2', color: this.PHASE_COLORS['2'] },
     { label: 'Phase 3', color: this.PHASE_COLORS['3'] },
     { label: 'Phase 4', color: this.PHASE_COLORS['4'] },
-    { label: 'Phase 5', color: this.PHASE_COLORS['5'] }
+    { label: 'Phase 5', color: this.PHASE_COLORS['5'] },
+    { label: 'Phase 6', color: this.PHASE_COLORS['6'] }
   ];
 
   /** Die propertyKeys sind bewusst zentral gehalten und können ans Backend angepasst werden. */
@@ -302,9 +307,15 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     },
     {
+      headerName: 'Teilphase',
+      width: 120,
+      valueGetter: params => this.getSubPhase(params.data),
+      filterValueGetter: params => this.getSubPhase(params.data)
+    },
+    {
       headerName: 'Status',
-      flex: 1.2,
-      minWidth: 110,
+      flex: 1.8,
+      minWidth: 220,
       valueGetter: params => this.getStatusLabelFromRaw(params.data?.properties?.status),
       filterValueGetter: params => this.getStatusLabelFromRaw(params.data?.properties?.status)
     },
@@ -573,11 +584,11 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       needs: this.roadWorkNeedService.getRoadWorkNeeds()
     }).subscribe({
       next: ({ activities, needs }: any) => {
-        this.roadWorkActivities = (activities ?? []).filter((item: any) => !!item?.properties);
+        this.roadWorkActivities = (activities ?? []).filter((item: any) => !!item?.properties && (this.enableMinorWorks || item.properties.isMinorWork !== true));
         this.timelineProjects = [
           ...this.roadWorkActivities.map(item => this.tagProjectType(item, 'Bauvorhaben')),
           ...(needs ?? [])
-            .filter((item: any) => !!item?.properties)
+            .filter((item: any) => !!item?.properties && (this.enableMinorWorks || item.properties.isMinorWork !== true))
             .map((item: any) => this.tagProjectType(item, 'Bedarf'))
         ];
 
@@ -719,25 +730,28 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Selectable dates and project milestones, grouped for the legend. */
-  readonly GANTT_MILESTONES: Array<{ label: string; group: string; color: string; symbol: string; keys: string[] }> = [
+  readonly GANTT_MILESTONES: Array<{ label: string; group: string; color: string; symbol: string; keys: string[]; flag?: string; allDates?: boolean }> = [
     { label: 'Bedarf angemeldet', group: 'Bedarf', color: '#607d8b', symbol: 'circle', keys: ['dateFrom'] },
     { label: 'Wunschtermin', group: 'Bedarf', color: '#78909c', symbol: 'diamond', keys: ['dateOptimum'] },
     { label: 'Bedarf bis', group: 'Bedarf', color: '#546e7a', symbol: 'triangle', keys: ['dateTo'] },
-    { label: 'SKS', group: 'Sitzungen', color: '#93e3ff', symbol: 'diamond', keys: ['dateSksReal', 'dateSksPlanned', 'dateSks'] },
-    { label: 'KAP', group: 'Sitzungen', color: '#315ac4', symbol: 'triangle', keys: ['dateKapReal', 'dateKap'] },
-    { label: 'GL Auftrag', group: 'Sitzungen', color: '#93e3ff', symbol: 'triangle', keys: ['dateGlTbaReal', 'dateGlTba'] },
-    { label: 'OKS', group: 'Sitzungen', color: '#00cc00', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', keys: ['dateOksReal', 'dateOks'] },
+    { label: 'SKS (genehmigt)', group: 'Sitzungen', color: '#93e3ff', symbol: 'diamond', keys: ['dateSksReal'] },
+    { label: 'KAP', group: 'Sitzungen', color: '#315ac4', symbol: 'triangle', keys: ['dateKapReal'] },
+    { label: 'Genehmigter Projektierungsauftrag GL', group: 'Sitzungen', color: '#93e3ff', symbol: 'triangle', keys: ['dateGlTbaReal'] },
+    { label: 'OKS aktiv', group: 'Sitzungen', color: '#00cc00', flag: 'isOksActive', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', keys: ['dateOksReal', 'dateOks'] },
     { label: 'Vorstudie Start', group: 'Vorstudie', color: '#0086ad', symbol: 'circle', keys: ['dateStudyStart'] },
     { label: 'Vorstudie Auftrag GL', group: 'Vorstudie', color: '#007396', symbol: 'diamond', keys: ['dateStudyEnd'] },
-    { label: 'Vorstudie genehmigt', group: 'Vorstudie', color: '#005c82', symbol: 'pin', keys: ['studyApproved'] },
+    { label: 'Vorstudie', group: 'Vorstudie', color: '#ffff00', symbol: 'diamond', flag: 'prestudy', keys: ['dateSksPlanned', 'dateSksReal', 'dateSks'] },
+    { label: 'Verkehrsanordnung', group: 'Eigenschaften', color: '#a6a6a6', symbol: 'circle', flag: 'isTrafficRegulationRequired', keys: [] },
+    { label: 'Aggloprogramm', group: 'Eigenschaften', color: '#00cc00', symbol: 'circle', flag: 'partOfAggloprogram', keys: [] },
+    { label: 'Umsetzung durch Werk/Dritte', group: 'Eigenschaften', color: '#9523d2', symbol: 'circle', flag: 'implementationByThird', keys: [] },
     { label: 'Bedarfsklärung 1 Ende', group: 'Koordination', color: '#cf8f23', symbol: 'diamond', keys: ['dateConsultEnd1'] },
     { label: 'Bedarfsklärung 2 Ende', group: 'Koordination', color: '#bd741c', symbol: 'triangle', keys: ['dateConsultEnd2'] },
     { label: 'Stellungnahme Ende', group: 'Koordination', color: '#a76513', symbol: 'rect', keys: ['dateReportEnd'] },
-    { label: 'Planauflage (§13)', group: 'Projektierung', color: '#c00000', symbol: 'diamond', keys: ['dateParticipStart'] },
-    { label: 'Planauflage (§16)', group: 'Projektierung', color: '#c00000', symbol: 'circle', keys: ['datePlanCircStart'] },
+    { label: 'Planauflage (§13)', group: 'Projektierung', color: '#c00000', symbol: 'path://M-12,0 L0,-6 L12,0 L0,6 Z', keys: ['dateParticipStart'] },
+    { label: 'Planauflage (§16)', group: 'Projektierung', color: '#c00000', symbol: 'diamond', keys: ['datePlanCircStart'] },
     { label: 'Projektierungsauftrag', group: 'Projektierung', color: '#a44e9d', symbol: 'pin', keys: ['dateDesignAssignmentIssued'] },
-    { label: 'Projektfestsetzung', group: 'Projektierung', color: '#c00000', symbol: 'rect', keys: ['dateProjectApprovalEnd'] },
-    { label: 'Ausführungskredit', group: 'Projektierung', color: '#c00000', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', keys: ['dateConstructionBudgetApprovalEnd'] },
+    { label: 'Projektfestsetzung', group: 'Projektierung', color: '#c00000', symbol: 'rect', allDates: true, keys: ['dateProjectApprovalStart', 'dateProjectApprovalEnd'] },
+    { label: 'Ausführungskredit', group: 'Projektierung', color: '#c00000', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', allDates: true, keys: ['dateConstructionBudgetApprovalStart', 'dateConstructionBudgetApprovalEnd'] },
     { label: 'Submission Ende', group: 'Projektierung', color: '#9b4550', symbol: 'triangle', keys: ['dateSubmissionEnd'] },
     { label: 'Baubeginn geplant', group: 'Bauausführung', color: '#385723', symbol: 'circle', keys: ['startOfConstruction'] },
     { label: 'Baubeginn effektiv', group: 'Bauausführung', color: '#385723', symbol: 'pin', keys: ['dateStartOfConstructionReal'] },
@@ -749,22 +763,34 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: 'Aggloprogramm Termin', group: 'Abschluss', color: '#8359ba', symbol: 'pin', keys: ['aggloprogramDueDate'] }
   ];
 
-  readonly ganttGroups: string[] = ['Bedarf', 'Sitzungen', 'Vorstudie', 'Koordination', 'Projektierung', 'Bauausführung', 'Abschluss'];
+  readonly ganttGroups: string[] = ['Bedarf', 'Sitzungen', 'Vorstudie', 'Eigenschaften', 'Koordination', 'Projektierung', 'Bauausführung', 'Abschluss'];
   readonly ganttVisibleChoices: number[] = [10, 15, 25, 40, 60, 100, 0];
   ganttVisibleRows = 15;
+  showTimelineStatus = true;
+
+  toggleTimelineStatus(): void {
+    this.showTimelineStatus = !this.showTimelineStatus;
+    this.refreshTimelineStatusLabels();
+  }
+
+  private refreshTimelineStatusLabels(): void {
+    this.renderTimeline(this.getDisplayedRowsFromGrid());
+  }
+
   ganttColorMode: 'period' | 'phase' | 'phases' = 'phases';
   ganttTimePreset: 'three' | 'five' | 'seven' | 'all' | 'custom' = 'five';
   private ganttStoredXZoom: { start: number; end: number } | null = null;
-  private readonly ganttSettingsKey = 'wikis.analyzes.gantt.v4';
+  private readonly ganttSettingsKey = 'wikis.analyzes.gantt.v5';
   private ganttLegendHidden = new Set<string>();
   ganttLegendExpanded = false;
   ganttSelected = new Set<string>([
-    'Projektzeitraum', 'Bauausführung', 'SKS', 'KAP', 'GL Auftrag', 'OKS',
-    'Vorstudie genehmigt', 'Projektfestsetzung', 'Ausführungskredit',
+    'Bauausführung', 'SKS (genehmigt)', 'KAP', 'Genehmigter Projektierungsauftrag GL', 'OKS aktiv',
+    'Vorstudie', 'Verkehrsanordnung', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
+    'Planauflage (§13)', 'Planauflage (§16)', 'Projektfestsetzung', 'Ausführungskredit',
     'Baubeginn effektiv', 'Bauende effektiv', 'Abnahme / Garantie'
   ]);
 
-  ganttMilestonesInGroup(group: string): Array<{ label: string; group: string; color: string; symbol: string; keys: string[] }> {
+  ganttMilestonesInGroup(group: string): Array<{ label: string; group: string; color: string; symbol: string; keys: string[]; flag?: string; allDates?: boolean }> {
     return this.GANTT_MILESTONES.filter(item => item.group === group);
   }
 
@@ -773,6 +799,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (symbol === 'triangle') { return '▲'; }
     if (symbol === 'rect') { return '■'; }
     if (symbol === 'pin') { return '▼'; }
+    if (symbol.startsWith('path://M-12')) { return '◆'; }
     if (symbol.startsWith('path://')) { return '⬟'; }
     return '●';
   }
@@ -788,7 +815,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ganttSelectAll(select: boolean): void {
     this.ganttSelected = select
-      ? new Set<string>(['Projektzeitraum', 'Bauausführung', ...this.GANTT_MILESTONES.map(item => item.label)])
+      ? new Set<string>(['Bauausführung', ...this.GANTT_MILESTONES.map(item => item.label)])
       : new Set<string>();
     this.ganttLegendHidden.clear();
     this.ganttSaveSettings();
@@ -821,7 +848,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       const raw = localStorage.getItem(this.ganttSettingsKey);
       if (!raw) { return; }
       const saved = JSON.parse(raw);
-      const validNames = new Set(['Projektzeitraum', 'Bauausführung', ...this.GANTT_MILESTONES.map(item => item.label)]);
+      const validNames = new Set(['Bauausführung', ...this.GANTT_MILESTONES.map(item => item.label)]);
       if (Array.isArray(saved.selected)) {
         this.ganttSelected = new Set(saved.selected.filter((name: any) => typeof name === 'string' && validNames.has(name)));
       }
@@ -860,8 +887,9 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     try { localStorage.removeItem(this.ganttSettingsKey); } catch (_error) { /* Storage may be unavailable. */ }
     this.ganttLegendHidden.clear();
     this.ganttSelected = new Set([
-      'Projektzeitraum', 'Bauausführung', 'SKS', 'KAP', 'GL Auftrag', 'OKS',
-      'Vorstudie genehmigt', 'Projektfestsetzung', 'Ausführungskredit',
+      'Bauausführung', 'SKS (genehmigt)', 'KAP', 'Genehmigter Projektierungsauftrag GL', 'OKS aktiv',
+      'Vorstudie', 'Verkehrsanordnung', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
+      'Planauflage (§13)', 'Planauflage (§16)', 'Projektfestsetzung', 'Ausführungskredit',
       'Baubeginn effektiv', 'Bauende effektiv', 'Abnahme / Garantie'
     ]);
     this.ganttVisibleRows = 15;
@@ -908,6 +936,14 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { key: 'studyApproved', label: 'Vorstudie genehmigt' },
     { key: 'dateSks', label: 'SKS' },
     { key: 'dateSksReal', label: 'SKS genehmigt' },
+    { key: 'dateSksPlanned', label: 'SKS geplant' },
+    { key: 'dateOksReal', label: 'OKS terminiert' },
+    { key: 'dateOks', label: 'OKS' },
+    { key: 'dateKapReal', label: 'KAP' },
+    { key: 'dateParticipStart', label: 'Planauflage §13 Start' },
+    { key: 'dateParticipEnd', label: 'Planauflage §13 Ende' },
+    { key: 'datePlanCircStart', label: 'Planauflage §16 Start' },
+    { key: 'datePlanCircEnd', label: 'Planauflage §16 Ende' },
     { key: 'dateGlTbaReal', label: 'GL Auftrag' },
     { key: 'dateConsultStart1', label: 'Bedarfsklärung 1 Start' },
     { key: 'dateConsultEnd1', label: 'Bedarfsklärung 1 Ende' },
@@ -1032,6 +1068,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     const labels = rows.map(project => this.getProjectDisplayName(project));
     const categoryIds = rows.map((project, index) => project?.properties?.uuid || `row-${index}`);
     const categoryLabels = new Map(categoryIds.map((id, index) => [id, labels[index]]));
+    const categoryStatuses = new Map(categoryIds.map((id, index) => [id, this.getStatusLabelFromRaw(rows[index].properties?.status)]));
     const realRanges = rows.map(project => this.getTimelineRange(project));
     const datedRanges = realRanges.filter((range): range is NonNullable<typeof range> => range !== null);
     const todayTimestamp = Date.now();
@@ -1060,44 +1097,46 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         if (!realRanges[index]) { return items; }
         const bounds = getBounds(project.properties as any, ranges[index]);
         if (!bounds || bounds[1] < bounds[0]) { return items; }
-        const phaseSpans = name === 'Projektzeitraum' && this.ganttColorMode === 'phases'
+        const phaseSpans = name === 'Projektphasen' && this.ganttColorMode === 'phases'
           ? this.getTimelinePhaseSegments(project.properties || {}, ranges[index], this.getPhase(project)) : [];
         const spans = phaseSpans.length ? phaseSpans.map(span => ({
           start: span.start, end: span.end, phase: span.phase, label: span.label
         })) : [{ start: bounds[0], end: bounds[1], phase: '',
-          label: name === 'Projektzeitraum' && this.ganttColorMode === 'phases' ? 'Phase nicht bestimmbar (Termine fehlen)' : '' }];
+          label: name === 'Projektphasen' && this.ganttColorMode === 'phases' ? 'Phase nicht bestimmbar (Termine fehlen)' : '' }];
         for (const span of spans) {
           items.push({
             name: labels[index],
             value: [index, span.start, span.end],
             projectName: labels[index],
-            source: name,
+            source: name === 'Bauausführung'
+              ? (this.ganttTimestamp(project.properties?.dateStartOfConstructionReal) === span.start
+                && this.ganttTimestamp(project.properties?.dateEndOfConstructionReal) === span.end
+                ? 'Bauausführung (effektiv)' : 'Bauausführung (voraussichtlich)') : name,
             phaseLabel: span.label,
             itemStyle: {
               color: span.phase ? this.PHASE_COLORS[span.phase]
-                : name === 'Projektzeitraum' && this.ganttColorMode === 'phases' ? '#a7adb5'
-                : name === 'Projektzeitraum' && this.ganttColorMode === 'phase'
+                : name === 'Projektphasen' && this.ganttColorMode === 'phases' ? '#a7adb5'
+                : name === 'Projektphasen' && this.ganttColorMode === 'phase'
                   ? (this.getPhaseColor(project) || color) : color,
               opacity: 0.9
             },
-            currentStatus: String(project.properties?.status || ''),
+            currentStatus: this.getStatusLabelFromRaw(project.properties?.status),
             currentPhase: this.getPhase(project)
           });
         }
         return items;
       }, []);
       return {
-        name, type: 'custom', data, z, silent: false,
+        name, type: 'custom', data, z, silent: false, itemStyle: { color },
         renderItem: (_params: any, api: any) => {
           const rowIndex = api.value(0);
           const start = api.coord([api.value(1), rowIndex]);
           const end = api.coord([api.value(2), rowIndex]);
           const rowHeight = api.size([0, 1])[1];
-          const isConstructionDetail = name === 'Bauausführung geplant' || name === 'Bauausführung effektiv';
-          const height = Math.max(2, Math.min(isConstructionDetail ? 5 : name === 'Projektzeitraum' ? 7 : 15, rowHeight * barFraction));
-          const offset = name === 'Bauausführung geplant' ? rowHeight * 0.09
-            : name === 'Bauausführung effektiv' ? rowHeight * 0.32
-            : name === 'Projektzeitraum' ? -rowHeight * 0.18 : rowHeight * 0.04;
+          const isConstructionDetail = name === 'Bauausführung';
+          const height = Math.max(2, Math.min(isConstructionDetail ? 5 : name === 'Projektphasen' ? 7 : 15, rowHeight * barFraction));
+          const offset = name === 'Bauausführung' ? rowHeight * 0.32
+            : name === 'Projektphasen' ? -rowHeight * 0.18 : rowHeight * 0.04;
           const shape = echarts.graphic.clipRectByRect({
             x: Math.min(start[0], end[0]),
             y: start[1] - height / 2 + offset,
@@ -1115,16 +1154,14 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       };
     };
 
-    const projectBar = makeBars('Projektzeitraum', '#168c93', 0.15, 2, (_props, range) => [range.start, range.end]);
-    // Keep planned and effective construction periods separate instead of mixing their dates.
-    const plannedConstructionBar = makeBars('Bauausführung geplant', '#a9d08e', 0.16, 3, (props) => {
+    const projectBar = makeBars('Projektphasen', '#168c93', 0.15, 2, (_props, range) => [range.start, range.end]);
+    // Prefer a complete effective period; otherwise use a complete planned period.
+    const actualConstructionBar = makeBars('Bauausführung', '#385723', 0.22, 4, (props) => {
+      const actualStart = this.ganttTimestamp(props.dateStartOfConstructionReal);
+      const actualEnd = this.ganttTimestamp(props.dateEndOfConstructionReal);
+      if (actualStart && actualEnd && actualEnd >= actualStart) { return [actualStart, actualEnd]; }
       const start = this.ganttTimestamp(props.startOfConstruction);
       const end = this.ganttTimestamp(props.endOfConstruction);
-      return start && end && end >= start ? [start, end] : null;
-    });
-    const actualConstructionBar = makeBars('Bauausführung effektiv', '#385723', 0.16, 4, (props) => {
-      const start = this.ganttTimestamp(props.dateStartOfConstructionReal);
-      const end = this.ganttTimestamp(props.dateEndOfConstructionReal);
       return start && end && end >= start ? [start, end] : null;
     });
     // Highlight the complete chart row, not only its axis label.
@@ -1154,35 +1191,27 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       symbol: def.symbol,
       symbolSize: 12,
       z: 10,
-      itemStyle: { color: def.color, borderColor: '#fff', borderWidth: 0.8 },
-      data: rows.map((project, index) => {
+      itemStyle: { color: def.color, borderColor: def.label === 'OKS aktiv' ? '#315ac4' : '#fff', borderWidth: def.label === 'OKS aktiv' ? 1.5 : 0.8 },
+      // Undated flags are positioned at the first known date, not treated as dated events.
+      symbolOffset: def.flag && !def.keys.length ? [-14 - 14 * ['isTrafficRegulationRequired', 'partOfAggloprogram', 'implementationByThird'].indexOf(def.flag), 0] : [0, 0],
+      data: rows.flatMap((project, index) => {
         const props: any = project.properties || {};
-        const timestamp = def.keys.map(key => this.ganttTimestamp(props[key])).find(value => value > 0);
-        return timestamp ? {
-          value: [timestamp, index],
+        if (def.flag && props[def.flag] !== true) { return []; }
+        const dates = def.keys.map((key, keyIndex) => ({ timestamp: this.ganttTimestamp(props[key]), keyIndex }))
+          .filter(item => item.timestamp > 0);
+        const points = def.allDates ? dates : dates.slice(0, 1);
+        if (!points.length && def.flag && realRanges[index]) {
+          points.push({ timestamp: realRanges[index]!.start, keyIndex: -1 });
+        }
+        return points.map(point => ({
+          value: [point.timestamp, index],
           projectName: labels[index],
-          milestoneLabel: def.label,
-          date: timestamp,
+          milestoneLabel: def.label + (def.allDates ? (point.keyIndex === 0 ? ' (Start)' : ' (Ende)') : ''),
+          date: point.keyIndex === -1 ? null : point.timestamp,
           roadWorkActivityNo: props.roadWorkActivityNo || props.roadWorkNeedNo || '-'
-        } : null;
-      }).filter(Boolean)
+        }));
+      })
     }));
-
-    const currentPhaseMarkerSeries = this.ganttColorMode === 'phases' && this.ganttSelected.has('Projektzeitraum') ? [{
-      name: 'Aktuelle Phase (Status)', type: 'scatter', symbol: 'diamond', symbolSize: 12, z: 12,
-      data: rows.map((project, index) => {
-        const currentPhase = this.getPhase(project);
-        if (!['2', '3', '33', '4'].includes(currentPhase)) { return null; }
-        const todayTimestamp = new Date();
-        todayTimestamp.setHours(0, 0, 0, 0);
-        const now = todayTimestamp.getTime();
-        const spans = this.getTimelinePhaseSegments(project.properties || {}, ranges[index], currentPhase);
-        if (spans.some(span => span.phase === currentPhase && span.start <= now && now <= span.end)) { return null; }
-        return { value: [now, index], projectName: labels[index], milestoneLabel: `Aktuelle Phase ${currentPhase} (Status, kein Terminbalken)`,
-          date: now, roadWorkActivityNo: project.properties?.roadWorkActivityNo || '-',
-          itemStyle: { color: this.PHASE_COLORS[currentPhase] || this.PHASE_COLORS['3'], borderColor: '#333', borderWidth: 1 } };
-      }).filter(Boolean)
-    }] : [];
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -1199,14 +1228,12 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         textStyle: { fontSize: 11 },
         selectedMode: 'multiple',
         selected: Object.fromEntries(
-          ['Projektzeitraum', 'Bauausführung geplant', 'Bauausführung effektiv', ...this.GANTT_MILESTONES.map(def => def.label)]
-            .filter(name => name.startsWith('Bauausführung') ? this.ganttSelected.has('Bauausführung') : this.ganttSelected.has(name))
+          ['Bauausführung', ...this.GANTT_MILESTONES.map(def => def.label)]
+            .filter(name => this.ganttSelected.has(name))
             .map(name => [name, !this.ganttLegendHidden.has(name)])
         ),
         data: [
-          ...(this.ganttSelected.has('Projektzeitraum') ? [{ name: 'Projektzeitraum', icon: 'roundRect' }] : []),
-          ...(this.ganttSelected.has('Bauausführung') ? [ ...(this.ganttColorMode === 'phases' ? [] : [{ name: 'Bauausführung geplant', icon: 'roundRect' }]), { name: 'Bauausführung effektiv', icon: 'roundRect' }] : []),
-          ...(currentPhaseMarkerSeries.length ? [{ name: 'Aktuelle Phase (Status)', icon: 'diamond' }] : []),
+          ...(this.ganttSelected.has('Bauausführung') ? [{ name: 'Bauausführung', icon: 'roundRect' }] : []),
           ...this.GANTT_MILESTONES.filter(def => this.ganttSelected.has(def.label)).map(def => ({ name: def.label, icon: def.symbol }))
         ] as any
       },
@@ -1223,7 +1250,9 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           width: 320, margin: 16, overflow: 'truncate',
           // Category IDs are stable across dataZoom, sorting and repeated project names.
           formatter: (categoryId: string) => {
-            const label = categoryLabels.get(categoryId) || categoryId;
+            const projectLabel = categoryLabels.get(categoryId) || categoryId;
+            const status = categoryStatuses.get(categoryId);
+            const label = this.showTimelineStatus && status ? `${status} · ${projectLabel}` : projectLabel;
             return categoryId === selectedUuid ? `{selected|${label}}` : label;
           },
           rich: { selected: { backgroundColor: '#ffe36e', color: '#20252b', fontWeight: 'bold', borderRadius: 3, padding: [3, 5, 3, 5] } }
@@ -1268,24 +1297,24 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           if (!data) { return ''; }
           const safe = (value: any) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           if (params.seriesType === 'scatter') {
-            return `<b>${safe(data.projectName)}</b><br/>${safe(data.milestoneLabel)}: ${this.formatDate(data.date)}<br/>BV-Nr: ${safe(data.roadWorkActivityNo)}`;
+            return `<b>${safe(data.projectName)}</b><br/>${safe(data.milestoneLabel)}: ${data.date == null ? 'Ja (ohne eigenen Termin)' : this.formatDate(data.date)}<br/>BV-Nr: ${safe(data.roadWorkActivityNo)}`;
           }
           const phaseInfo = data.phaseLabel ? `<br/>Phase: ${safe(data.phaseLabel)}`
-            : data.source === 'Projektzeitraum' && this.ganttColorMode === 'phase'
+            : data.source === 'Projektphasen' && this.ganttColorMode === 'phase'
             ? `<br/>Aktuelle Phase: ${safe(data.currentPhase || '-')} · Status: ${safe(data.currentStatus || '-')}`
             : '';
-          return `<b>${safe(data.projectName)}</b><br/>${safe(data.source)}${phaseInfo}<br/>Start: ${this.formatDate(data.value[1])}<br/>Ende: ${this.formatDate(data.value[2])}`;
+          return `<b>${safe(data.projectName)}</b><br/>${safe(data.source)}${phaseInfo}<br/>Aktueller Status: ${safe(data.currentStatus || '-')}<br/>Start: ${this.formatDate(data.value[1])}<br/>Ende: ${this.formatDate(data.value[2])}`;
         }
       },
       series: [
         ...selectedRowSeries,
-        ...(this.ganttSelected.has('Projektzeitraum') ? [{ ...projectBar, markLine: {
+        { ...projectBar, markLine: {
           silent: true, symbol: ['none', 'none'],
           data: [{ xAxis: today.getTime() }],
           lineStyle: { color: '#c42d3a', width: 1.5, type: 'dashed' },
           label: { formatter: 'Heute', color: '#c42d3a', position: 'insideEndTop' }
-        } }] : []),
-        ...(this.ganttSelected.has('Bauausführung') ? [...(this.ganttColorMode === 'phases' ? [] : [plannedConstructionBar]), actualConstructionBar] : []), ...currentPhaseMarkerSeries, ...milestoneSeries
+        } },
+        ...(this.ganttSelected.has('Bauausführung') ? [actualConstructionBar] : []), ...milestoneSeries
       ] as any[]
     };
     this.chartInstance.setOption(option, true);
@@ -1486,7 +1515,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private getStatusLabelFromRaw(rawStatus?: string): string {
-    return this.getStatusLabel(this.normalizeStatus(rawStatus));
+    const key = String(rawStatus ?? '').trim();
+    return this.statusInfo.get(key)?.label ?? (key || 'Nicht erfasst');
   }
 
   private translateProjectKind(value?: string): string {
@@ -1526,23 +1556,20 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
+  private getSubPhase(project: any): string {
+    const status = String(project?.properties?.status ?? '').trim();
+    const phase = this.statusInfo.get(status)?.phase;
+    return phase && phase.length === 2 ? phase : '';
+  }
+
   private getPhase(project: any): string {
-    const status = String(project?.properties?.status || '');
-    const statusPhase: { [key: string]: string } = {
-      requirement: '1', review: '1', verified1: '1', verified2: '1',
-      inconsult1: '1', inconsult2: '1', reporting: '1', coordinated: '1',
-      planning_p1: '1', initiation_p13: '1',
-      prestudy: '2', prestudy_p2: '2',
-      design_p3: '3', predesign_p31: '3', design_p32: '3',
-      approval_p33: '33',
-      tendering_p4: '4', tendering_p41: '4',
-      construction_p5: '5', executiondesign_p51: '5',
-      execution_p52: '5', commissioning_p53: '5',
-      operations_p6: '6', closed_p61: '6'
-    };
-    if (statusPhase[status]) return statusPhase[status];
+    const status = String(project?.properties?.status ?? '').trim();
+    const info = this.statusInfo.get(status);
+    // Phase-free statuses must not be assigned a phase from unrelated dates.
+    if (info) { return info.phase.slice(0, 1); }
+    if (status === 'design3d') { return '3'; }
     const raw = String(this.getFirstProperty(project, ['phase', 'projectPhase']) || '');
-    const match = raw.match(/(?:^|\D)(33|[1-6])(?=\D|$)/);
+    const match = raw.match(/(?:^|\D)([1-6])(?:[1-9])?(?=\D|$)/);
     return match ? match[1] : '';
   }
 

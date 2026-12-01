@@ -43,7 +43,7 @@ export class StatusHelper {
         // Phase 5
         construction_p5:            { phase:  '5', color: '#70ad47', label: '5/Realisierung',                  text: 'Realisierung (Phase 5)' },
         executiondesign_p51:        { phase: '51', color: '#70ad47', label: '51/Ausführungsprojekt',           text: 'Ausführungsprojekt (Phase 51)' },
-        execution_p52:              { phase: '51', color: '#70ad47', label: '52/Ausführung',                   text: 'Ausführung (Phase 52)' },
+        execution_p52:              { phase: '52', color: '#70ad47', label: '52/Ausführung',                   text: 'Ausführung (Phase 52)' },
         construction_accounting_p53:{ phase: '53', color: '#70ad47', label: '53/Bauabrechnung',                text: 'Bauabrechnung (Phase 53)' },
         commissioning_p53:          { phase: '53', color: '#70ad47', label: '53/Inbetriebnahme',               text: 'Inbetriebnahme (Phase 53)' },
 
