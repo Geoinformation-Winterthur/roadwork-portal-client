@@ -136,7 +136,7 @@ export class ChooseNeedComponent implements OnInit {
           reporting: { label: '12/Stellungnahme', color: '#93e3ff' },
           coordinated: { label: '12/koordiniert', color: '#93e3ff' },
           prestudy: { label: '21/Vorstudie', color: '#3dc3f4' },
-          suspended_after_sks: { label: '12/ruhend nach SKS', color: '#e0e0e0' },
+          suspended_after_sks: { label: '12/ruhend nach SKS', color: '#93e3ff' },
           construction_accounting_p53: { label: '53/Bauabrechnung', color: '#70ad47' },
           suspended: { label: 'sistiert', color: '#e0e0e0' }
         };

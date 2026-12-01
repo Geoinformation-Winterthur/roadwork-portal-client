@@ -175,7 +175,7 @@ export class ChooseActivityComponent implements OnInit {
           archived: { label: 'Archiviert', color: '#e0e0e0' },
           need_archived: { label: 'Bedarf archiviert', color: '#e0e0e0' },
           deferred: { label: 'zurückgestellt', color: '#e0e0e0' },
-          suspended_after_sks: { label: '12/ruhend nach SKS', color: '#e0e0e0' },
+          suspended_after_sks: { label: '12/ruhend nach SKS', color: '#93e3ff' },
           construction_accounting_p53: { label: '53/Bauabrechnung', color: '#70ad47' },
           suspended: { label: 'sistiert', color: '#e0e0e0' }
         };
