@@ -199,11 +199,11 @@
                                 <div class="two-columns">
                                     <p>Auslösendes Werk:
                                         <b
-                                            *ngIf="primaryNeed.properties.orderer.organisationalUnit.abbreviation != ''">
-                                            {{primaryNeed.properties.orderer.organisationalUnit.abbreviation}}
+                                            *ngIf="displayedInitiatorOrganisation != ''">
+                                            {{displayedInitiatorOrganisation}}
                                         </b>
                                         <b
-                                            *ngIf="primaryNeed.properties.orderer.organisationalUnit.abbreviation == ''">
+                                            *ngIf="displayedInitiatorOrganisation == ''">
                                             Noch nicht ermittelt
                                         </b>
                                     </p>
@@ -218,11 +218,11 @@
                                     </p>
                                 </div>
                                 <p>Beteiligte:
-                                    <b *ngIf="!involvedOrgsNames || involvedOrgsNames.length == 0">
+                                    <b *ngIf="displayedParticipantOrganisations.length == 0">
                                         keine
                                     </b>
-                                    <b *ngIf="involvedOrgsNames && involvedOrgsNames.length != 0">
-                                        <span *ngFor="let involvedOrgAbbr of involvedOrgsNames; let last = last">
+                                    <b *ngIf="displayedParticipantOrganisations.length != 0">
+                                        <span *ngFor="let involvedOrgAbbr of displayedParticipantOrganisations; let last = last">
                                             {{involvedOrgAbbr}}{{ last ? '' : ', ' }}
                                         </span>
                                     </b>

@@ -79,7 +79,7 @@ export class WelcomeComponent implements OnInit {
   private roadWorkNeedService: RoadWorkNeedService;
   private roadWorkActivityService: RoadWorkActivityService;
 
-  appVersion: string = '2026.19';
+  appVersion: string = '2026.19-C';
 
   involvedOrgs: Map<string, OrganisationalUnit>;
 
@@ -711,7 +711,8 @@ export class WelcomeComponent implements OnInit {
       filter: true
     },
     {
-      headerName: 'Bauvorhaben-Nr',
+      headerName: 'BV-Nr',
+      width: 120,
 
       valueGetter: ({ data }) =>
         data?.properties?.roadWorkActivityNo || '',
@@ -792,14 +793,11 @@ export class WelcomeComponent implements OnInit {
     },
     {
       headerName: 'PL',
-
-      valueGetter: ({ data }) => {
-        const m = data?.properties?.projectManager;
-
-        return m
-          ? `${m.firstName} ${m.lastName}`
-          : '';
-      },
+      headerTooltip: 'Lead Realisierung',
+      valueGetter: ({ data }) => data?.properties?.realizationLeadName?.trim() || '',
+      cellRenderer: ({ value }: any) => value || '–',
+      tooltipValueGetter: ({ value }) => value || '',
+      width: 180,
 
       sortable: true,
       filter: true

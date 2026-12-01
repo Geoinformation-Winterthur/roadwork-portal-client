@@ -59,7 +59,6 @@
   </header>
 
 <div *ngIf="showChart" style="padding: 4px 12px;">
-  <label><input type="checkbox" [checked]="showTimelineStatus" (change)="toggleTimelineStatus()"> Aktuellen Status / Teilphase anzeigen</label>
 </div>
 
 <div class="gantt-phase-legend" *ngIf="showChart && ganttColorMode === 'phases'" aria-label="Farblegende der Projektphasen">

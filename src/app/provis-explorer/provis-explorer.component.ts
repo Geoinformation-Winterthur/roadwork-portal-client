@@ -84,7 +84,7 @@ export class ProvisExplorerComponent implements AfterViewInit, OnDestroy {
   readonly defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, floatingFilter: true };
   readonly childColDef: ColDef = { sortable: true, filter: true, resizable: true, floatingFilter: false };
   readonly mainColumns: ColDef[] = [
-    { field: 'bv_nr', headerName: 'BV-Nr.', width: 137, pinned: 'left' },
+    { field: 'bv_nr', headerName: 'BV-Nr', width: 137, pinned: 'left' },
     { field: 'name', headerName: 'Bauvorhaben', minWidth: 250, flex: 1 },
     { field: 'status', headerName: 'Status', minWidth: 170, width: 195, valueFormatter: p => this.statusName(p.value) },
     { field: 'quality', headerName: 'Abgleich', width: 160, valueFormatter: p => this.labels[p.value] || p.value },

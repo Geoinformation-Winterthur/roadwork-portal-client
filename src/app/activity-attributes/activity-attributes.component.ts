@@ -400,6 +400,8 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
     rwPoly.coordinates = roadWorkActivity.geometry.coordinates;
     roadWorkActivity.geometry = rwPoly;
     this.roadWorkActivityFeature = roadWorkActivity;
+    this.involvedOrgsNames = [];
+    this.primaryNeed = new RoadWorkNeedFeature();
 
     // Normalize zero-values to undefined for optional numeric inputs.
     let roadWorkActivityFeature: RoadWorkActivityFeature = this.roadWorkActivityFeature as RoadWorkActivityFeature;

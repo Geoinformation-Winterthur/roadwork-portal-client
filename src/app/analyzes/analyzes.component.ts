@@ -330,15 +330,15 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       headerName: 'Beteiligte',
       flex: 1.4,
       minWidth: 140,
-      valueGetter: params => this.getListProperty(params.data, ['participants', 'involvedParties', 'stakeholders']),
-      filterValueGetter: params => this.getListProperty(params.data, ['participants', 'involvedParties', 'stakeholders'])
+      valueGetter: params => (params.data?.properties?.importedParticipantOrganisations || []).join(', '),
+      filterValueGetter: params => (params.data?.properties?.importedParticipantOrganisations || []).join(', ')
     },
     {
-      headerName: 'Auslösende:r',
+      headerName: 'Auslösendes Werk',
       flex: 1.2,
       minWidth: 120,
-      valueGetter: params => this.getFirstProperty(params.data, ['initiator', 'triggeredBy', 'requester']),
-      filterValueGetter: params => this.getFirstProperty(params.data, ['initiator', 'triggeredBy', 'requester'])
+      valueGetter: params => params.data?.properties?.importedInitiatorOrganisation || '',
+      filterValueGetter: params => params.data?.properties?.importedInitiatorOrganisation || ''
     },
     {
       headerName: 'Projekt-Art',
@@ -766,17 +766,6 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly ganttGroups: string[] = ['Bedarf', 'Sitzungen', 'Vorstudie', 'Eigenschaften', 'Koordination', 'Projektierung', 'Bauausführung', 'Abschluss'];
   readonly ganttVisibleChoices: number[] = [10, 15, 25, 40, 60, 100, 0];
   ganttVisibleRows = 15;
-  showTimelineStatus = true;
-
-  toggleTimelineStatus(): void {
-    this.showTimelineStatus = !this.showTimelineStatus;
-    this.refreshTimelineStatusLabels();
-  }
-
-  private refreshTimelineStatusLabels(): void {
-    this.renderTimeline(this.getDisplayedRowsFromGrid());
-  }
-
   ganttColorMode: 'period' | 'phase' | 'phases' = 'phases';
   ganttTimePreset: 'three' | 'five' | 'seven' | 'all' | 'custom' = 'five';
   private ganttStoredXZoom: { start: number; end: number } | null = null;
@@ -1068,7 +1057,6 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     const labels = rows.map(project => this.getProjectDisplayName(project));
     const categoryIds = rows.map((project, index) => project?.properties?.uuid || `row-${index}`);
     const categoryLabels = new Map(categoryIds.map((id, index) => [id, labels[index]]));
-    const categoryStatuses = new Map(categoryIds.map((id, index) => [id, this.getStatusLabelFromRaw(rows[index].properties?.status)]));
     const realRanges = rows.map(project => this.getTimelineRange(project));
     const datedRanges = realRanges.filter((range): range is NonNullable<typeof range> => range !== null);
     const todayTimestamp = Date.now();
@@ -1251,9 +1239,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           // Category IDs are stable across dataZoom, sorting and repeated project names.
           formatter: (categoryId: string) => {
             const projectLabel = categoryLabels.get(categoryId) || categoryId;
-            const status = categoryStatuses.get(categoryId);
-            const label = this.showTimelineStatus && status ? `${status} · ${projectLabel}` : projectLabel;
-            return categoryId === selectedUuid ? `{selected|${label}}` : label;
+            return categoryId === selectedUuid ? `{selected|${projectLabel}}` : projectLabel;
           },
           rich: { selected: { backgroundColor: '#ffe36e', color: '#20252b', fontWeight: 'bold', borderRadius: 3, padding: [3, 5, 3, 5] } }
         },

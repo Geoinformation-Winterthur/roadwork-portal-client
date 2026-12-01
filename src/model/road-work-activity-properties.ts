@@ -11,6 +11,9 @@ export class RoadWorkActivityProperties {
     uuid: string = "";
     name: string = "";
     projectManager: User = new User();
+    realizationLeadName?: string;
+    importedInitiatorOrganisation?: string;
+    importedParticipantOrganisations?: string[];
     trafficAgent: User = new User(); // unused
     areaManager: User = new User();
     approvals: RoadWorkApprovals = new RoadWorkApprovals();

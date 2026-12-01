@@ -213,8 +213,12 @@ export class ChooseActivityComponent implements OnInit {
       filter: true
     },
     {
-      headerName: 'Bauvorhaben-Nr',
-      valueGetter: ({ data }) => data?.properties?.roadWorkActivityNo || '',        
+      headerName: 'BV-Nr',
+      width: 120,
+      valueGetter: ({ data }) => {
+        const value = (data?.properties?.roadWorkActivityNo ?? '').trim();
+        return value;
+      },        
       cellRenderer: ({ value }: any) => value || '–',
       sortable: true,
       filter: true,
@@ -281,14 +285,14 @@ export class ChooseActivityComponent implements OnInit {
       sortable: true,
       filter: true
     }, */
-    // --- Project Manager (PL): user full name or blank.
+    // --- Project lead from the realization responsibility, not the legacy project manager.
     {
       headerName: 'PL',
-      valueGetter: ({ data }) => {
-        const m = data?.properties?.projectManager;
-        return m ? `${m.firstName} ${m.lastName}` : '';
-      },
-      width: 100,
+      headerTooltip: 'Lead Realisierung',
+      valueGetter: ({ data }) => data?.properties?.realizationLeadName?.trim() || '',
+      cellRenderer: ({ value }: any) => value || '–',
+      tooltipValueGetter: ({ value }) => value || '',
+      width: 180,
       sortable: true,
       filter: true
     },

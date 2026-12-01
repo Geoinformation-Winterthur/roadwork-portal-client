@@ -627,7 +627,7 @@ export class DocxWordService {
         const mgmt = (this.reportLoaderService as any)?.managementArea;
 
         const ausloesende = `${primary?.properties?.orderer?.firstName ?? '-'} ${primary?.properties?.orderer?.lastName ?? '-'}`;
-        const ausloesendesWerk = primary?.properties?.orderer?.organisationalUnit?.abbreviation ?? '-';
+        const ausloesendesWerk = primary?.properties?.orderer?.organisationalUnit?.abbreviation || (this.reportLoaderService as any)?.roadWorkActivity?.properties?.importedInitiatorOrganisation || '-' ;
         const gm = `${mgmt?.manager?.firstName ?? '-'} ${mgmt?.manager?.lastName ?? '-'}`;
 
         const comment = (this.reportLoaderService as any)?.roadWorkActivity?.properties?.comment ?? '-';
@@ -2093,13 +2093,11 @@ export class DocxWordService {
     const rwa = (this.reportLoaderService as any)?.roadWorkActivity;
     const needUuids: string[] = rwa?.properties?.roadWorkNeedsUuids ?? [];
 
-    if (!needUuids.length) return '-';
-
-    const roadWorkNeeds = await firstValueFrom(
+    const roadWorkNeeds = needUuids.length ? await firstValueFrom(
       this.roadWorkNeedService.getRoadWorkNeeds({ ids: needUuids })
-    );
+    ) : [];
 
-    const orgs = new Set<string>();
+    const orgs = new Set<string>(rwa?.properties?.importedParticipantOrganisations || []);
 
     for (const need of roadWorkNeeds ?? []) {
       const org =
@@ -2148,7 +2146,7 @@ export class DocxWordService {
       const roadWorkActivity = (this.reportLoaderService as any)?.roadWorkActivity;
 
       const ausloesende = `${primary?.properties?.orderer?.firstName ?? '-'} ${primary?.properties?.orderer?.lastName ?? '-'}`;
-      const ausloesendesWerk = primary?.properties?.orderer?.organisationalUnit?.abbreviation ?? '-';
+      const ausloesendesWerk = primary?.properties?.orderer?.organisationalUnit?.abbreviation || (this.reportLoaderService as any)?.roadWorkActivity?.properties?.importedInitiatorOrganisation || '-' ;
       const gm = `${mgmt?.manager?.firstName ?? '-'} ${mgmt?.manager?.lastName ?? '-'}`;
       const comment = roadWorkActivity?.properties?.comment ?? '-';
       const mitwirkende = await this.buildMitwirkendeFromNeeds();

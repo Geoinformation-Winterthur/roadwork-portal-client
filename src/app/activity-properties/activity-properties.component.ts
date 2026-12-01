@@ -37,6 +37,17 @@ export class ActivityPropertiesComponent implements OnInit {
 
   @Input() primaryNeed: RoadWorkNeedFeature = new RoadWorkNeedFeature();
 
+  // Preserve live needs as the authoritative source; imported organisations are display-only.
+  get displayedInitiatorOrganisation(): string {
+    return this.primaryNeed?.properties?.orderer?.organisationalUnit?.abbreviation?.trim()
+      || this.roadWorkActivityFeature?.properties?.importedInitiatorOrganisation || '';
+  }
+
+  get displayedParticipantOrganisations(): string[] {
+    return [...new Set([...(this.involvedOrgsNames || []),
+      ...(this.roadWorkActivityFeature?.properties?.importedParticipantOrganisations || [])].filter(Boolean))].sort();
+  }
+
   /** Injected services stored for reuse in methods. */
   private activityResponsibilityService: ActivityResponsibilityService;
 

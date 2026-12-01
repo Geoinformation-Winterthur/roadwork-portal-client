@@ -312,7 +312,7 @@ export class SessionsComponent implements OnInit {
   /** Columns for the projects grid. */
   projectsColDefs: ColDef[] = [
     {
-      headerName: 'Bauvorhaben-Nr',
+      headerName: 'BV-Nr',
       field: 'roadWorkActivityNo',
       maxWidth: 200,
       flex: 1,
