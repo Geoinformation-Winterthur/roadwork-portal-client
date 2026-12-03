@@ -82,14 +82,13 @@
   <div class="gantt-selector-actions">
     <button type="button" (click)="ganttSelectAll(true)">Alle anzeigen</button>
     <button type="button" (click)="ganttSelectAll(false)">Alle ausblenden</button>
-    <label><input type="checkbox" [checked]="ganttIsSelected('Bauausführung')" (change)="ganttToggle('Bauausführung', $any($event.target).checked)"> Bauausführung</label>
   </div>
   <div class="gantt-selector-groups">
-    <fieldset *ngFor="let group of ganttGroups">
-      <legend>{{ group }}</legend>
-      <label *ngFor="let item of ganttMilestonesInGroup(group)">
+    <fieldset>
+      <legend>Termine und Ereignisse</legend>
+      <label *ngFor="let item of ganttOrderedEvents">
         <input type="checkbox" [checked]="ganttIsSelected(item.label)" (change)="ganttToggle(item.label, $any($event.target).checked)">
-        <span class="gantt-event-symbol" [style.color]="item.color">{{ ganttSymbolGlyph(item.symbol) }}</span>{{ item.label }}
+        <span class="gantt-event-symbol" [style.color]="item.color" [style.-webkit-text-stroke]="item.label === 'Aggloprogramm' ? '1px black' : item.label === 'OKS aktiv' ? '1px #315ac4' : null">{{ ganttSymbolGlyph(item.symbol) }}</span>{{ item.label }}
       </label>
     </fieldset>
   </div>

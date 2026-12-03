@@ -241,16 +241,15 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     endKeys?: string[];
   }> = [
     { key: 'prestudy', label: 'Vorstudie', color: '#ffff00', symbol: 'diamond', glyph: '◆', propertyKeys: ['isPrestudy', 'prestudy', 'isSks'] },
-    { key: 'trafficOrder', label: 'Verkehrsanordnung', color: '#bfbfbf', symbol: 'circle', glyph: '●', propertyKeys: ['hasTrafficOrder', 'trafficOrder', 'isTrafficOrder'] },
-    { key: 'agglomeration', label: 'Aggloprogramm', color: '#00cc00', symbol: 'triangle', glyph: '▶', symbolRotate: 90, propertyKeys: ['isAgglomerationProgram', 'agglomerationProgram'] },
-    { key: 'thirdParty', label: 'Umsetzung durch Werk/Dritte', color: '#9523d2', symbol: 'circle', glyph: '●', propertyKeys: ['isThirdPartyImplementation', 'thirdPartyImplementation', 'isThirdParty', 'isUtility'] },
+    { key: 'agglomeration', label: 'Aggloprogramm', color: '#00cc00', symbol: 'circle', glyph: '●', propertyKeys: ['partOfAggloprogram'] },
+    { key: 'thirdParty', label: 'Umsetzung durch Werk/Dritte', color: '#000000', symbol: 'circle', glyph: '●', propertyKeys: ['implementationByThird'] },
     { key: 'sksApproved', label: 'SKS (genehmigt)', color: '#93e3ff', symbol: 'diamond', glyph: '◆', propertyKeys: ['isSksApproved'], startKeys: ['dateSksReal'] },
     { key: 'glApproved', label: 'Genehmigter Projektierungsauftrag GL', color: '#93e3ff', symbol: 'triangle', glyph: '▲', propertyKeys: ['isGlProjectOrderApproved'], startKeys: ['dateGlTbaReal'] },
     { key: 'plan13', label: 'Planauflage (§13)', color: '#c00000', symbol: 'diamond', glyph: '◆', propertyKeys: ['isPlanPublication13'], startKeys: ['datePlanPublication13'] },
     { key: 'plan16', label: 'Planauflage (§16)', color: '#c00000', symbol: 'circle', glyph: '●', propertyKeys: ['isPlanPublication16'], startKeys: ['datePlanPublication16'] },
     { key: 'projectApproval', label: 'Projektfestsetzung', color: '#c00000', symbol: 'rect', glyph: '■', propertyKeys: ['hasProjectApproval'], startKeys: ['projectApprovalStart'], endKeys: ['projectApprovalEnd'] },
     { key: 'executionCredit', label: 'Ausführungskredit', color: '#c00000', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', glyph: '⬟', propertyKeys: ['hasExecutionCredit'], startKeys: ['executionCreditStart'], endKeys: ['executionCreditEnd'] },
-    { key: 'oksActive', label: 'OKS aktiv', color: '#00cc00', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', glyph: '⬟', propertyKeys: ['isOksActive'], startKeys: ['dateOks'] }
+    { key: 'oksActive', label: 'OKS aktiv', color: '#00cc00', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', glyph: '⬟', propertyKeys: ['isOksActive'], startKeys: ['isOksActiveLastModified'] }
   ];
 
   /** Wszystkie zatwierdzone flagi są zawsze widoczne na wykresie. */
@@ -805,15 +804,14 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: 'Wunschtermin', group: 'Bedarf', color: '#78909c', symbol: 'diamond', keys: ['dateOptimum'] },
     { label: 'Bedarf bis', group: 'Bedarf', color: '#546e7a', symbol: 'triangle', keys: ['dateTo'] },
     { label: 'SKS (genehmigt)', group: 'Sitzungen', color: '#93e3ff', symbol: 'diamond', keys: ['dateSksReal'] },
-    { label: 'KAP', group: 'Sitzungen', color: '#315ac4', symbol: 'triangle', keys: ['dateKapReal'] },
+    { label: 'KAP', group: 'Sitzungen', color: '#999999', symbol: 'triangle', keys: ['dateKapReal'] },
     { label: 'Genehmigter Projektierungsauftrag GL', group: 'Sitzungen', color: '#93e3ff', symbol: 'triangle', keys: ['dateGlTbaReal'] },
-    { label: 'OKS aktiv', group: 'Sitzungen', color: '#00cc00', flag: 'isOksActive', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', keys: ['dateOksReal', 'dateOks'] },
+    { label: 'OKS aktiv', group: 'Sitzungen', color: '#00cc00', flag: 'isOksActive', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', keys: ['isOksActiveLastModified'] },
     { label: 'Vorstudie Start', group: 'Vorstudie', color: '#0086ad', symbol: 'circle', keys: ['dateStudyStart'] },
     { label: 'Vorstudie Auftrag GL', group: 'Vorstudie', color: '#007396', symbol: 'diamond', keys: ['dateStudyEnd'] },
     { label: 'Vorstudie', group: 'Vorstudie', color: '#ffff00', symbol: 'diamond', flag: 'prestudy', keys: ['dateSksPlanned', 'dateSksReal', 'dateSks'] },
-    { label: 'Verkehrsanordnung', group: 'Eigenschaften', color: '#a6a6a6', symbol: 'circle', flag: 'isTrafficRegulationRequired', keys: [] },
     { label: 'Aggloprogramm', group: 'Eigenschaften', color: '#00cc00', symbol: 'circle', flag: 'partOfAggloprogram', keys: [] },
-    { label: 'Umsetzung durch Werk/Dritte', group: 'Eigenschaften', color: '#9523d2', symbol: 'circle', flag: 'implementationByThird', keys: [] },
+    { label: 'Umsetzung durch Werk/Dritte', group: 'Eigenschaften', color: '#000000', symbol: 'circle', flag: 'implementationByThird', keys: [] },
     { label: 'Bedarfsklärung 1 Ende', group: 'Koordination', color: '#cf8f23', symbol: 'diamond', keys: ['dateConsultEnd1'] },
     { label: 'Bedarfsklärung 2 Ende', group: 'Koordination', color: '#bd741c', symbol: 'triangle', keys: ['dateConsultEnd2'] },
     { label: 'Stellungnahme Ende', group: 'Koordination', color: '#a76513', symbol: 'rect', keys: ['dateReportEnd'] },
@@ -833,6 +831,24 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: 'Aggloprogramm Termin', group: 'Abschluss', color: '#8359ba', symbol: 'pin', keys: ['aggloprogramDueDate'] }
   ];
 
+  // Keep the requested milestone order independent of series rendering order.
+  private readonly ganttEventOrder = [
+    'SKS (genehmigt)', 'Vorstudie', 'Planauflage (§13)', 'Planauflage (§16)',
+    'Projektfestsetzung', 'Ausführungskredit', 'OKS aktiv', 'Bauausführung',
+    'Baubeginn effektiv', 'Bauende effektiv', 'Baubeginn geplant', 'Bauende geplant',
+    'Abnahme / Garantie', 'KAP', 'Genehmigter Projektierungsauftrag GL',
+    'Aggloprogramm', 'Umsetzung durch Werk/Dritte'
+  ];
+
+  public readonly ganttOrderedEvents: Array<{ label: string; color: string; symbol: string }> = (() => {
+    const events = [...this.GANTT_MILESTONES, { label: 'Bauausführung', color: '#385723', symbol: 'roundRect' }];
+    const rank = (label: string) => {
+      const index = this.ganttEventOrder.indexOf(label);
+      return index < 0 ? this.ganttEventOrder.length : index;
+    };
+    return events.sort((a, b) => rank(a.label) - rank(b.label));
+  })();
+
   readonly ganttGroups: string[] = ['Bedarf', 'Sitzungen', 'Vorstudie', 'Eigenschaften', 'Koordination', 'Projektierung', 'Bauausführung', 'Abschluss'];
   readonly ganttVisibleChoices: number[] = [10, 15, 25, 40, 60, 100, 0];
   ganttVisibleRows = 15;
@@ -844,7 +860,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   ganttLegendExpanded = false;
   ganttSelected = new Set<string>([
     'Bauausführung', 'SKS (genehmigt)', 'KAP', 'Genehmigter Projektierungsauftrag GL', 'OKS aktiv',
-    'Vorstudie', 'Verkehrsanordnung', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
+    'Vorstudie', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
     'Planauflage (§13)', 'Planauflage (§16)', 'Projektfestsetzung', 'Ausführungskredit',
     'Baubeginn effektiv', 'Bauende effektiv', 'Abnahme / Garantie'
   ]);
@@ -856,7 +872,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   ganttSymbolGlyph(symbol: string): string {
     if (symbol === 'diamond') { return '◆'; }
     if (symbol === 'triangle') { return '▲'; }
-    if (symbol === 'rect') { return '■'; }
+    if (symbol === 'rect' || symbol === 'roundRect') { return '■'; }
     if (symbol === 'pin') { return '▼'; }
     if (symbol.startsWith('path://M-12')) { return '◆'; }
     if (symbol.startsWith('path://')) { return '⬟'; }
@@ -947,7 +963,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ganttLegendHidden.clear();
     this.ganttSelected = new Set([
       'Bauausführung', 'SKS (genehmigt)', 'KAP', 'Genehmigter Projektierungsauftrag GL', 'OKS aktiv',
-      'Vorstudie', 'Verkehrsanordnung', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
+      'Vorstudie', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
       'Planauflage (§13)', 'Planauflage (§16)', 'Projektfestsetzung', 'Ausführungskredit',
       'Baubeginn effektiv', 'Bauende effektiv', 'Abnahme / Garantie'
     ]);
@@ -996,6 +1012,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { key: 'dateSks', label: 'SKS' },
     { key: 'dateSksReal', label: 'SKS genehmigt' },
     { key: 'dateSksPlanned', label: 'SKS geplant' },
+    { key: 'isOksActiveLastModified', label: 'OKS aktiv' },
     { key: 'dateOksReal', label: 'OKS terminiert' },
     { key: 'dateOks', label: 'OKS' },
     { key: 'dateKapReal', label: 'KAP' },
@@ -1046,7 +1063,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     const props: any = project?.properties || {};
     const dates = this.TIMELINE_DATE_FIELDS
       .map(def => ({ label: def.label, value: this.ganttTimestamp(props[def.key]) }))
-      .filter(item => item.value > 0);
+      .filter(item => item.value > 0 && (item.label !== 'OKS aktiv' || props.isOksActive === true));
     if (!dates.length) { return null; }
     const timestamps = dates.map(item => item.value);
     const start = Math.min(...timestamps);
@@ -1265,16 +1282,16 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       symbol: def.symbol,
       symbolSize: 12,
       z: 10,
-      itemStyle: { color: def.color, borderColor: def.label === 'OKS aktiv' ? '#315ac4' : '#fff', borderWidth: def.label === 'OKS aktiv' ? 1.5 : 0.8 },
+      itemStyle: { color: def.color, borderColor: def.label === 'OKS aktiv' ? '#315ac4' : def.label === 'Aggloprogramm' ? '#000000' : '#fff', borderWidth: ['OKS aktiv', 'Aggloprogramm'].includes(def.label) ? 1.5 : 0.8 },
       // Undated flags are positioned at the first known date, not treated as dated events.
-      symbolOffset: def.flag && !def.keys.length ? [-14 - 14 * ['isTrafficRegulationRequired', 'partOfAggloprogram', 'implementationByThird'].indexOf(def.flag), 0] : [0, 0],
+      symbolOffset: def.flag && !def.keys.length ? [-14 - 14 * ['partOfAggloprogram', 'implementationByThird'].indexOf(def.flag), 0] : [0, 0],
       data: rows.flatMap((project, index) => {
         const props: any = project.properties || {};
         if (def.flag && props[def.flag] !== true) { return []; }
         const dates = def.keys.map((key, keyIndex) => ({ timestamp: this.ganttTimestamp(props[key]), keyIndex }))
           .filter(item => item.timestamp > 0);
         const points = def.allDates ? dates : dates.slice(0, 1);
-        if (!points.length && def.flag && realRanges[index]) {
+        if (!points.length && def.flag && def.label !== 'OKS aktiv' && realRanges[index]) {
           points.push({ timestamp: realRanges[index]!.start, keyIndex: -1 });
         }
         return points.map(point => ({
@@ -1307,8 +1324,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
             .map(name => [name, !this.ganttLegendHidden.has(name)])
         ),
         data: [
-          ...(this.ganttSelected.has('Bauausführung') ? [{ name: 'Bauausführung', icon: 'roundRect' }] : []),
-          ...this.GANTT_MILESTONES.filter(def => this.ganttSelected.has(def.label)).map(def => ({ name: def.label, icon: def.symbol }))
+          ...this.ganttOrderedEvents.filter(def => this.ganttSelected.has(def.label)).map(def => ({ name: def.label, icon: def.symbol }))
         ] as any
       },
       grid: { left: gridLeft, right: gridRight, top, bottom: bottom, containLabel: false },
@@ -1418,7 +1434,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           const start = this.getTimestampFromKeys(props, def.startKeys || []);
           const end = this.getTimestampFromKeys(props, def.endKeys || []);
           const fallback = this.toTimestamp(props.startOfConstruction);
-          const timestamp = start || end || (isSet ? fallback : 0);
+          const timestamp = def.key === 'oksActive' ? (isSet ? start : 0) : start || end || (isSet ? fallback : 0);
           if (!timestamp) {
             return null;
           }
@@ -1480,7 +1496,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
             return `${this.formatDate(start)} – ${this.formatDate(end)}`;
           }
 
-          const timestamp = start || end || fallback;
+          const timestamp = flag.key === 'oksActive' ? (isSet ? start : 0) : start || end || fallback;
           return timestamp ? this.formatDate(timestamp) : '';
         })
       ];

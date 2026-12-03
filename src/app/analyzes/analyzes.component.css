@@ -314,3 +314,6 @@
   color: #0d477f;
 }
 
+
+/* Keep the ordered event selector compact on wide screens. */
+.gantt-selector-groups fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
