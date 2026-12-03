@@ -35,7 +35,10 @@ import { environment } from 'src/environments/environment';
  */
 export class WelcomeComponent implements OnInit {
 
-  public enableMinorWorks: boolean =  (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true; // TODO remove when minorWorks is done.
+  public get enableMinorWorks(): boolean {
+    return (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true
+      && this.userService.getLocalUser()?.chosenRole === "administrator";
+  }
 
   contextNeedMinor = { isNeedMinor: true };
   contextNeed = { isNeedMinor: false };
@@ -79,7 +82,7 @@ export class WelcomeComponent implements OnInit {
   private roadWorkNeedService: RoadWorkNeedService;
   private roadWorkActivityService: RoadWorkActivityService;
 
-  appVersion: string = '2026.20';
+  appVersion: string = '2026.21';
 
   involvedOrgs: Map<string, OrganisationalUnit>;
 

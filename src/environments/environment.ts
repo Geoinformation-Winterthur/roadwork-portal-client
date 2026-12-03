@@ -10,5 +10,5 @@ export const environment = {
   roadworksPortalUserToken: "roadworks.user.token.test",
   hideInfoCookieName: "hide_info.test",  
   redirectUri: "http://localhost:4200/openid", 
-  enableMinorWorks: false
+  enableMinorWorks: true
 };

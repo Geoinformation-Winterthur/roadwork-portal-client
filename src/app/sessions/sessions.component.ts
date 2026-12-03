@@ -109,7 +109,10 @@ const TITLE_PROTOCOL_NAME_MINOR_WORKS = "Sitzung Kleinmassnahmen";
   styleUrls: ['./sessions.component.css'],
 })
 export class SessionsComponent implements OnInit {
-  public enableMinorWorks: boolean =  (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true; // TODO remove when minorWorks is done.
+  public get enableMinorWorks(): boolean {
+    return (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true
+      && this.userService.getLocalUser()?.chosenRole === "administrator";
+  }
   
   /** Busy flag toggling spinners/UX blocking. */
   isDataLoading = false;

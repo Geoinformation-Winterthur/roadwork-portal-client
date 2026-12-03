@@ -167,7 +167,7 @@
                     <div *ngIf="
                             myRoadWorkActivityFeatures.length !== 0 ||
                             myRoadWorkNeedFeatures.length !== 0 ||
-                            myRoadWorkNeedMinorFeatures.length !== 0 ||
+                            (enableMinorWorks && myRoadWorkNeedMinorFeatures.length !== 0) ||
                             isLoadingRoadWorkActivities
                         ">
 

@@ -35,7 +35,10 @@ import { environment } from 'src/environments/environment';
 })
 export class ChooseNeedComponent implements OnInit {
 
-  public enableMinorWorks: boolean =  (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true; // TODO remove when minorWorks is done.
+  public get enableMinorWorks(): boolean {
+    return (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true
+      && this.userService.getLocalUser()?.chosenRole === "administrator";
+  }
 
   /** distinguishes between need and need-minor*/
   isMinorWork: boolean = false;

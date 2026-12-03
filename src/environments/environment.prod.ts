@@ -9,5 +9,5 @@ export const environment = {
   roadworksPortalToken: "roadworks.token",
   roadworksPortalUserToken: "roadworks.user.token",
   hideInfoCookieName: "hide_info",
-  enableMinorWorks: false 
+  enableMinorWorks: true 
 };

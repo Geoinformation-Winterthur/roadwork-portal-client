@@ -69,7 +69,10 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
   @ViewChild(ActivityPropertiesComponent) activityProperties!: ActivityPropertiesComponent;
   @ViewChild('timelineChart') timelineChartRef!: ElementRef<HTMLDivElement>;
 
-  public enableMinorWorks: boolean =  (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true; // TODO remove when minorWorks is done.
+  public get enableMinorWorks(): boolean {
+    return (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true
+      && this.userService.getLocalUser()?.chosenRole === "administrator";
+  }
 
   /** Currently edited activity entity and its intersecting management area. */
   roadWorkActivityFeature?: RoadWorkActivityFeature;

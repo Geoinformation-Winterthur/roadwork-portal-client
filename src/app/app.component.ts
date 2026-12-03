@@ -25,7 +25,10 @@ export class AppComponent {
   public sideNavMode: MatDrawerMode = 'side';
   public isMobilePlatform: boolean = true;
   
-  public enableMinorWorks: boolean =  (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true; // TODO remove when minorWorks is done.
+  public get enableMinorWorks(): boolean {
+    return (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true
+      && this.userService.getLocalUser()?.chosenRole === "administrator";
+  }
 
   title: string = environment.title;
   shorttitle: string = environment.shorttitle;
