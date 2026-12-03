@@ -27,6 +27,7 @@ import {
 import * as echarts from 'echarts';
 import { StatusHelper } from 'src/helper/status-helper';
 import { environment } from 'src/environments/environment';
+import { UserService } from 'src/services/user.service';
 import { RoadWorkNeedService } from 'src/services/roadwork-need.service';
 import { RoadWorkActivityService } from 'src/services/roadwork-activity.service';
 import { RoadWorkActivityFeature } from 'src/model/road-work-activity-feature';
@@ -48,7 +49,10 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   analysisPanelsRef?: ElementRef<HTMLDivElement>;
 
   apiUrl = environment.apiUrl;
-  private readonly enableMinorWorks = (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true;
+  private get enableMinorWorks(): boolean {
+    return (environment as { enableMinorWorks?: boolean }).enableMinorWorks === true
+      && this.userService.getLocalUser()?.chosenRole === "administrator";
+  }
 
   private roadWorkNeedService: RoadWorkNeedService;
   private roadWorkActivityService: RoadWorkActivityService;
@@ -395,7 +399,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     roadWorkNeedService: RoadWorkNeedService,
     roadWorkActivityService: RoadWorkActivityService,
-    private readonly hostElementRef: ElementRef<HTMLElement>
+    private readonly hostElementRef: ElementRef<HTMLElement>,
+    private readonly userService: UserService
   ) {
     this.roadWorkNeedService = roadWorkNeedService;
     this.roadWorkActivityService = roadWorkActivityService;
@@ -941,6 +946,14 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { key: 'dateReportStart', label: 'Stellungnahme Start' },
     { key: 'dateReportEnd', label: 'Stellungnahme Ende' },
     { key: 'dateDesignAssignmentIssued', label: 'Projektierungsauftrag' },
+    { key: 'dateQuotesRequested', label: 'Bestellungen Start' },
+    { key: 'dateQuotesReviewed', label: 'Bestellungen Ende' },
+    { key: 'datePrepareEdcStart', label: 'Projektierungsauftrag erarbeiten Start' },
+    { key: 'datePrepareEdcEnd', label: 'Projektierungsauftrag erarbeiten Ende' },
+    { key: 'dateHandoverToApk', label: 'Übergabesitzung AMO/AEW an APK' },
+    { key: 'dateHandoverToApr', label: 'Übergabesitzung APK an APR' },
+    { key: 'dateRequestDesignBudget', label: 'Projektierungskredit einholen' },
+    { key: 'dateProjectBudgetFinalized', label: 'Projektkreditabrechnung' },
     { key: 'dateProjectApprovalStart', label: 'Projektfestsetzung Start' },
     { key: 'dateProjectApprovalEnd', label: 'Projektfestsetzung Ende' },
     { key: 'dateConstructionBudgetApprovalStart', label: 'Ausführungskredit Start' },
@@ -977,62 +990,70 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     return { start, end: end > start ? end : start + day, source: 'Bekannte Projekttermine', dates };
   }
 
-  /** Derive phase spans from dated milestones, without inventing missing dates. */
-  private getTimelinePhaseSegments(props: any, range: { start: number; end: number }, currentPhase: string): Array<{
+  /** Derive planned phase spans from the dated fields in the Termine form. */
+  private getTimelinePhaseSegments(props: any, range: { start: number; end: number }): Array<{
     phase: string; label: string; start: number; end: number
   }> {
-    const date = (...keys: string[]): number => {
-      for (const key of keys) {
-        const timestamp = this.ganttTimestamp(props[key]);
-        if (timestamp) { return timestamp; }
-      }
-      return 0;
+    const date = (key: string): number => this.ganttTimestamp(props[key]);
+    const first = (...values: number[]): number => {
+      const valid = values.filter(value => Number.isFinite(value) && value > 0);
+      return valid.length ? Math.min(...valid) : 0;
     };
-    const first = (...values: number[]): number => Math.min(...values.filter(value => value > 0)) || 0;
-    const last = (...values: number[]): number => Math.max(0, ...values);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const now = today.getTime();
-    const phaseNumber = Number(currentPhase);
+    const last = (...values: number[]): number => Math.max(0, ...values.filter(value => Number.isFinite(value)));
+    const gl = date('dateGlTbaReal');
     const studyStart = date('dateStudyStart');
-    const studyEnd = first(date('studyApproved'), date('projectStudyApproved'), date('dateStudyEnd'));
-    const designMilestones = [
-      date('dateDesignAssignmentIssued'), date('dateSks'), date('dateSksReal'),
-      date('dateGlTbaReal'), date('dateProjectApprovalStart'),
-      date('dateConstructionBudgetApprovalStart')
-    ];
-    const designStart = first(...designMilestones, studyEnd);
-    const designEnd = last(date('dateProjectApprovalEnd'), date('dateConstructionBudgetApprovalEnd'));
+    const studyEnd = date('studyApproved');
+    const designStart = first(date('dateHandoverToApr'), date('dateRequestDesignBudget'),
+      date('dateParticipStart'), date('datePlanCircStart'), date('dateProjectApprovalStart'),
+      date('dateConstructionBudgetApprovalStart'));
     const submissionStart = date('dateSubmissionStart');
-    const submissionEnd = date('dateSubmissionEnd');
-    const constructionStart = date('startOfConstruction', 'dateStartOfConstructionReal');
-    const constructionEnd = date('endOfConstruction', 'dateEndOfConstructionReal');
-    const acceptance = date('dateAccept', 'dateGuarantee');
-
-    // A later phase must not be used as proof that Phase 1 lasted until that date.
-    const phase1End = first(studyStart, designStart, submissionStart);
-    const phase2End = studyEnd || first(designStart, submissionStart, constructionStart);
-    const phase3Start = designStart || (phaseNumber === 3 ? studyEnd : 0);
-    const phase3End = first(submissionStart, constructionStart) || designEnd;
-    const phase4End = submissionEnd || constructionStart;
+    const constructionStart = date('dateStartOfConstructionReal') || date('startOfConstruction');
+    const constructionEnd = date('dateEndOfConstructionReal') || date('endOfConstruction');
+    // GL approval closes Phase 1; calculated meetings and generic planning dates
+    // are not evidence that Phase 3 has begun.
     const phases = [
-      { phase: '1', label: 'Strategische Planung', start: date('dateFrom') || range.start, end: phase1End },
-      { phase: '2', label: 'Vorstudien', start: studyStart, end: phase2End },
-      { phase: '3', label: 'Projektierung inkl. Bewilligung', start: phase3Start, end: phase3End },
-      { phase: '4', label: 'Ausschreibungen', start: submissionStart, end: phase4End },
-      { phase: '5', label: 'Realisierung', start: constructionStart, end: acceptance || constructionEnd }
+      { phase: '1', label: 'Strategische Planung',
+        start: first(date('dateFrom'), date('dateConsultStart1'), date('dateConsultStart2'),
+          date('dateReportStart'), date('dateQuotesRequested'), date('datePrepareEdcStart')),
+        end: gl || last(date('dateConsultEnd1'), date('dateConsultEnd2'), date('dateReportEnd'),
+          date('dateQuotesReviewed'), date('datePrepareEdcEnd')) },
+      { phase: '2', label: 'Vorstudien', start: studyStart,
+        end: studyEnd || last(date('dateStudyEnd'), date('projectStudyApproved'), date('dateHandoverToApk')) },
+      { phase: '3', label: 'Projektierung inkl. Bewilligung', start: designStart,
+        end: last(date('dateParticipEnd'), date('datePlanCircEnd'), date('dateProjectApprovalEnd'),
+          date('dateConstructionBudgetApprovalEnd')) },
+      { phase: '4', label: 'Ausschreibungen', start: submissionStart, end: date('dateSubmissionEnd') },
+      { phase: '5', label: 'Realisierung', start: constructionStart,
+        end: last(constructionEnd, date('dateFinalPavementEnd'), date('dateGuarantee'), date('dateProjectBudgetFinalized')) }
     ];
-    const results: Array<{ phase: string; label: string; start: number; end: number }> = [];
+    const known: Array<{ phase: string; label: string; start: number; end: number }> = [];
     for (let index = 0; index < phases.length; index++) {
       const item = phases[index];
       if (!item.start) { continue; }
+      // Reject overlapping or reversed phase boundaries rather than invent dates.
       const nextStart = first(...phases.slice(index + 1).map(candidate => candidate.start));
-      // A current phase may run up to today when it has a real start but no known end.
-      const inferredCurrentEnd = item.phase === currentPhase && phaseNumber >= 2 && phaseNumber <= 4
-        && item.start <= now ? now : 0;
-      const end = first(item.end, nextStart) || inferredCurrentEnd;
-      if (end > item.start) { results.push({ ...item, end }); }
+      const end = first(item.end, nextStart);
+      const start = Math.max(range.start, item.start);
+      const clippedEnd = Math.min(range.end, end);
+      if (clippedEnd > start) { known.push({ ...item, start, end: clippedEnd }); }
     }
+    // Preserve the complete known project range and explicitly mark unknown gaps.
+    const results: typeof known = [];
+    let cursor = range.start;
+    const addUnknown = (end: number): void => {
+      if (end > cursor) {
+        results.push({ phase: '', label: 'Phase nicht bestimmbar (Termine fehlen)', start: cursor, end });
+      }
+    };
+    for (const item of known.sort((left, right) => left.start - right.start)) {
+      addUnknown(item.start);
+      const start = Math.max(cursor, item.start);
+      if (item.end > start) {
+        results.push({ ...item, start });
+        cursor = item.end;
+      }
+    }
+    addUnknown(range.end);
     return results;
   }
 
@@ -1086,7 +1107,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         const bounds = getBounds(project.properties as any, ranges[index]);
         if (!bounds || bounds[1] < bounds[0]) { return items; }
         const phaseSpans = name === 'Projektphasen' && this.ganttColorMode === 'phases'
-          ? this.getTimelinePhaseSegments(project.properties || {}, ranges[index], this.getPhase(project)) : [];
+          ? this.getTimelinePhaseSegments(project.properties || {}, ranges[index]) : [];
         const spans = phaseSpans.length ? phaseSpans.map(span => ({
           start: span.start, end: span.end, phase: span.phase, label: span.label
         })) : [{ start: bounds[0], end: bounds[1], phase: '',
@@ -1123,8 +1144,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           const rowHeight = api.size([0, 1])[1];
           const isConstructionDetail = name === 'Bauausführung';
           const height = Math.max(2, Math.min(isConstructionDetail ? 5 : name === 'Projektphasen' ? 7 : 15, rowHeight * barFraction));
-          const offset = name === 'Bauausführung' ? rowHeight * 0.32
-            : name === 'Projektphasen' ? -rowHeight * 0.18 : rowHeight * 0.04;
+          // Keep phase bars centered on the same category as labels and milestones.
+          const offset = isConstructionDetail ? Math.min(8, rowHeight * 0.32) : 0;
           const shape = echarts.graphic.clipRectByRect({
             x: Math.min(start[0], end[0]),
             y: start[1] - height / 2 + offset,
