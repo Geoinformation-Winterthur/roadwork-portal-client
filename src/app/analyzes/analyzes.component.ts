@@ -25,6 +25,8 @@ import {
   SelectionChangedEvent
 } from 'ag-grid-community';
 import * as echarts from 'echarts';
+import { AnalysisValueFilter } from './analysis-value-filter';
+import { projectKindLabel } from 'src/helper/project-kind-helper';
 import { StatusHelper } from 'src/helper/status-helper';
 import { environment } from 'src/environments/environment';
 import { UserService } from 'src/services/user.service';
@@ -254,16 +256,6 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Wszystkie zatwierdzone flagi są zawsze widoczne na wykresie. */
   enabledFlags = new Set<string>(this.FLAG_DEFS.map(flag => flag.key));
 
-  readonly PROJECT_KIND_LABELS: { [key: string]: string } = {
-    ROAD_NEW_REGIONAL: 'Strasse Überkommunal (Neu)',
-    ROAD_NEW_COMMUNAL: 'Strasse Kommunal (Neu)',
-    ROAD_MAINTENANCE_REGIONAL: 'Strasse Überkommunal (Unterhalt)',
-    ROAD_MAINTENANCE_COMMUNAL: 'Strasse Kommunal (Unterhalt)',
-    TRENCH_WITH_RESURFACING: 'Aufgrabung mit Belagsersatz',
-    WATERBODY: 'Gewässer',
-    SEWER_MAINTENANCE: 'Kanalbau (Unterhalt)',
-    OTHER: 'Übrige'
-  };
 
   readonly PROJECT_TYPE_LABELS: { [key: string]: string } = {
     type_a: 'Typ A',
@@ -281,7 +273,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   roadworkActivitiesColDefs: ColDef[] = [
     {
-      headerName: 'BV-Nr',
+      headerName: 'BV-Nr.',
       flex: 0.9,
       minWidth: 90,
       valueGetter: params => params.data?.properties?.roadWorkActivityNo ?? '-'
@@ -292,6 +284,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       minWidth: 180,
       valueGetter: params => params.data?.properties?.name ?? '-'
     },
+    { headerName: 'Vorhaben', colId: 'Vorhaben', minWidth: 155, valueGetter: params => params.data?.properties?.analysisType ?? '' },
     {
       headerName: 'Bereich',
       flex: 1.2,
@@ -311,12 +304,6 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     },
     {
-      headerName: 'Teilphase',
-      width: 120,
-      valueGetter: params => this.getSubPhase(params.data),
-      filterValueGetter: params => this.getSubPhase(params.data)
-    },
-    {
       headerName: 'Status',
       flex: 1.8,
       minWidth: 220,
@@ -324,77 +311,153 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       filterValueGetter: params => this.getStatusLabelFromRaw(params.data?.properties?.status)
     },
     {
-      headerName: 'Gebiet',
+      headerName: 'Gebietsmanagement',
       flex: 1.1,
       minWidth: 110,
-      valueGetter: params => this.getFirstProperty(params.data, ['area', 'territory', 'district']),
-      filterValueGetter: params => this.getFirstProperty(params.data, ['area', 'territory', 'district'])
+      valueGetter: params => this.managementManagerLabel(params.data),
+      filterValueGetter: params => this.managementManagerLabel(params.data)
     },
     {
       headerName: 'Beteiligte',
+      filter: AnalysisValueFilter,
+      floatingFilter: false,
+      filterParams: { values: (row: any) => this.participantValues(row) },
       flex: 1.4,
       minWidth: 140,
-      valueGetter: params => (params.data?.properties?.importedParticipantOrganisations || []).join(', '),
-      filterValueGetter: params => (params.data?.properties?.importedParticipantOrganisations || []).join(', ')
+      valueGetter: params => this.participantValues(params.data).join(', '),
+      filterValueGetter: params => this.participantValues(params.data).join(', ')
     },
     {
       headerName: 'Auslösendes Werk',
       flex: 1.2,
       minWidth: 120,
-      valueGetter: params => params.data?.properties?.importedInitiatorOrganisation || '',
-      filterValueGetter: params => params.data?.properties?.importedInitiatorOrganisation || ''
+      valueGetter: params => params.data?.properties?.importedInitiatorOrganisation || params.data?.properties?.orderer?.organisationalUnit?.abbreviation || '',
+      filterValueGetter: params => params.data?.properties?.importedInitiatorOrganisation || params.data?.properties?.orderer?.organisationalUnit?.abbreviation || ''
     },
     {
       headerName: 'Projekt-Art',
+      filter: AnalysisValueFilter,
+      floatingFilter: false,
       flex: 1.0,
       minWidth: 120,
-      valueGetter: params => this.translateProjectType(params.data?.properties?.projectType),
-      filterValueGetter: params => this.translateProjectType(params.data?.properties?.projectType)
+      valueGetter: params => projectKindLabel(params.data?.properties?.projectKind),
+      filterValueGetter: params => projectKindLabel(params.data?.properties?.projectKind)
     },    
-    {
-      headerName: 'Baubeginn',
-      flex: 1.0,
-      minWidth: 95,
-      valueGetter: params => this.formatDate(params.data?.properties?.startOfConstruction),
-      comparator: (valueA, valueB, nodeA, nodeB) => {
-        const a = this.toTimestamp(nodeA?.data?.properties?.startOfConstruction);
-        const b = this.toTimestamp(nodeB?.data?.properties?.startOfConstruction);
-        return a - b;
-      }
-    },
-    {
-      headerName: 'Bauende',
-      flex: 1.0,
-      minWidth: 95,
-      valueGetter: params => this.formatDate(params.data?.properties?.endOfConstruction),
-      comparator: (valueA, valueB, nodeA, nodeB) => {
-        const a = this.toTimestamp(nodeA?.data?.properties?.endOfConstruction);
-        const b = this.toTimestamp(nodeB?.data?.properties?.endOfConstruction);
-        return a - b;
-      }
-    },
-    {
-      headerName: 'Dauer (Tage)',
-      flex: 0.95,
-      minWidth: 95,
-      valueGetter: params => this.getDurationDaysFromProject(params.data),
-      comparator: (valueA, valueB) => Number(valueA || 0) - Number(valueB || 0)
-    },
-    
-    
-    
-    {
-      headerName: 'Letzte Änderung',
-      flex: 1.05,
-      minWidth: 105,
-      valueGetter: params => this.formatDate(params.data?.properties?.lastModified),
-      comparator: (valueA, valueB, nodeA, nodeB) => {
-        const a = this.toTimestamp(nodeA?.data?.properties?.lastModified);
-        const b = this.toTimestamp(nodeB?.data?.properties?.lastModified);
-        return a - b;
+    { headerName: 'Arbeitsbezeichnung', minWidth: 180, valueGetter: params => params.data?.properties?.workingTitle || '' },
+    { headerName: 'Verantwortlichkeiten', colId: 'Verantwortlichkeiten', minWidth: 155, valueGetter: params => this.responsibilityLabels(params.data).filter(Boolean).join(', ') },
+    this.booleanColumn('Umsetzung durch Werk/Dritte', 'implementationByThird'),
+    this.booleanColumn('OKS aktiv', 'isOksActive'),
+    this.booleanColumn('Aggloprogramm', 'partOfAggloprogram'),
+    this.groupColumn('Betroffene Infrastruktur', [
+      ['busStopsSheltersAffected', 'Haltestation/Wartehallen'], ['structuresAffected', 'Kunstbauten'],
+      ['roadDrainageAffected', 'Strassenentwässerung'], ['houseConnectionsAffected', 'Privater Hausanschluss (GAL)'],
+      ['wasteFacilitiesAffected', 'Entsorgungseinrichtungen'], ['technicalInstallationsAffected', 'Technische Einrichtungen'],
+      ['treesAffected', 'Neue Bäume / Umsetzen von Bäumen'], ['streetFurnitureAffected', 'Bänke / Stadtmobiliar'],
+      ['urbanClimateAffected', 'Stadtklima'], ['subjectToDepaving', 'Entsiegelung'],
+      ['pedestriansCyclingAffected', 'Fuss-/Veloverkehr'], ['disabilityEqualityAffected', 'BehiG']
+    ]),
+    this.groupColumn('Thema Projektierungsauftrag', [
+      ['coreDrillingContracted', 'Bohrkern beauftragt'], ['quotesRequested', 'Bestellungen eingeholt'],
+      ['quotesReviewed', 'Bestellungen geprüft'], ['staffResourcesAprConfirmed', 'Personelle Ressourcen APR abgesprochen'],
+      ['costEstimateAprConfirmed', 'Kostenschätzung mit APR abgesprochen'], ['afmChecked', 'Check AfM'], ['gisUpdated', 'Nachführung in GIS']
+    ]),
+    this.groupColumn('Thema Bewilligungen', [
+      ['approvalRequired', 'Bewilligungen notwendig'], ['strgApprovalRequired', 'StrG'], ['bafuApprovalRequired', 'BAFU'],
+      ['lsvApprovalRequired', 'LSV'], ['ssvApprovalRequired', 'SSV'], ['wwgApprovalRequired', 'WWG'],
+      ['eriApprovalRequired', 'ERI'], ['pbgApprovalRequired', 'PBG'], ['ebgApprovalRequired', 'EBG'],
+      ['awelApprovalRequired', 'AWEL'], ['estiApprovalRequired', 'ESTI'], ['otherApprovalRequired', 'Weitere']
+    ], 'approvals'),
+    this.booleanColumn('Verkehrsanordnung', 'isTrafficRegulationRequired'),
+    this.booleanColumn('Sind Private betroffen', 'privateEntityAffected'),
+    this.choiceColumn('Baujahr', row => this.constructionYears(row))
+  ];
+
+  showColumnSelector = false;
+  get columnChoices(): ColDef[] { return this.roadworkActivitiesColDefs; }
+  private columnApi?: GridReadyEvent['columnApi'];
+
+  isAnalysisColumnVisible(name: string): boolean {
+    return this.columnApi?.getColumn(name)?.isVisible() ?? true;
+  }
+
+  setAnalysisColumnVisible(name: string, visible: boolean): void {
+    // Clear only the hidden column's filter; preserve all other active filters.
+    if (!visible && this.gridApi) {
+      const model = this.gridApi.getFilterModel();
+      if (Object.prototype.hasOwnProperty.call(model, name)) {
+        const remaining = { ...model };
+        delete remaining[name];
+        this.gridApi.setFilterModel(remaining);
       }
     }
-  ];
+    this.columnApi?.setColumnVisible(name, visible);
+  }
+
+  resetAnalysisFilters(): void {
+    this.gridApi?.setFilterModel(null);
+  }
+
+  private managementManagerLabel(row: any): string {
+    const props = row?.properties;
+    if (props?.analysisDataIncluded !== true) return 'Daten nicht geliefert';
+    return props.analysisManagementManager || 'Nicht zugeordnet';
+  }
+
+  private responsibilityLabels(row: any): string[] {
+    const props = row?.properties;
+    if (row?.type === 'RoadWorkNeedFeature' || props?.analysisType === 'Bedarf') return ['Nicht anwendbar'];
+    if (props?.analysisResponsibilitiesStatus === 'forbidden') return ['Kein Zugriff'];
+    if (!Array.isArray(props?.analysisResponsibilities)) return ['Daten nicht geliefert'];
+    const phases: Record<string, string> = { prestudy_p2: 'Phase 2', design_p3: 'Phase 3', predesign_p31: 'Phase 31', design_p32: 'Phase 32', approval_p33: 'Phase 33', tendering_p4: 'Phase 4', construction_p5: 'Phase 5', executiondesign_p51: 'Phase 51', execution_p52: 'Phase 52', commissioning_p53: 'Phase 53' };
+    return props.analysisResponsibilities.length ? props.analysisResponsibilities.map((entry: string) => {
+      const parts = entry.split(' / ');
+      parts[0] = phases[parts[0]] ?? parts[0];
+      return parts.join(' / ');
+    }) : ['Nicht vorhanden'];
+  }
+
+  private choiceColumn(name: string, values: (row: any) => string[], all = false, options?: string[]): ColDef {
+    return {
+      headerName: name, colId: name, minWidth: 155, filter: AnalysisValueFilter, floatingFilter: false,
+      filterParams: { values, all, options },
+      valueGetter: params => values(params.data).filter(Boolean).join(', ')
+    };
+  }
+
+  private booleanColumn(name: string, key: string): ColDef {
+    return this.choiceColumn(name, row => {
+      const value = row?.properties?.[key];
+      return [value === true ? 'Ja' : value === false ? 'Nein' : 'Nicht vorhanden'];
+    }, false, ['Ja', 'Nein', 'Nicht vorhanden']);
+  }
+
+  private groupColumn(name: string, fields: string[][], nested?: string): ColDef {
+    return this.choiceColumn(name, row => {
+      const props = nested ? row?.properties?.[nested] : row?.properties;
+      if (!props || !fields.some(([key]) => typeof props[key] === 'boolean')) return ['Nicht vorhanden'];
+      const values = fields.filter(([key]) => props[key] === true).map(([, label]) => label);
+      return values.length ? values : ['Keine'];
+    }, true, [...fields.map(([, label]) => label), 'Keine', 'Nicht vorhanden']);
+  }
+
+  private participantValues(row: any): string[] {
+    const props = row?.properties;
+    return Array.from(new Set<string>([
+      ...(props?.importedParticipantOrganisations || []),
+      ...(props?.involvedUsers || []).map((user: any) => user?.organisationalUnit?.abbreviation || user?.organisationalUnit?.name || '')
+    ].filter(Boolean)));
+  }
+
+  private constructionYears(row: any): string[] {
+    const props = row?.properties || {};
+    const start = this.toTimestamp(props.startOfConstruction);
+    const end = this.toTimestamp(props.endOfConstruction);
+    const from = Number.isFinite(start) && start > 0 ? new Date(start).getFullYear() : Number(props.desiredYearFrom);
+    const to = Number.isFinite(end) && end > 0 ? new Date(end).getFullYear() : Number(props.desiredYearTo);
+    const first = from > 1900 && from < 2200 ? from : to;
+    const last = to > 1900 && to < 2200 && to >= first ? to : first;
+    return Number.isInteger(first) && first > 1900 && first < 2200 ? Array.from({ length: last - first + 1 }, (_, i) => String(first + i)) : [];
+  }
 
   constructor(
     roadWorkNeedService: RoadWorkNeedService,
@@ -407,6 +470,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.roadworkActivitiesColDefs.forEach(col => { col.colId = col.colId || col.headerName; });
     this.ganttLoadSettings();
     this.loadRoadWorkActivities();
   }
@@ -494,6 +558,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onGridReady(event: GridReadyEvent): void {
     this.gridApi = event.api;
+    this.columnApi = event.columnApi;
     this.fitGridColumns();
     this.syncChartWithGridState();
   }
@@ -585,8 +650,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isLoading = true;
 
     forkJoin({
-      activities: this.roadWorkActivityService.getRoadWorkActivities(),
-      needs: this.roadWorkNeedService.getRoadWorkNeeds()
+      activities: this.roadWorkActivityService.getRoadWorkActivities({ analysis: true }),
+      needs: this.roadWorkNeedService.getRoadWorkNeeds({ analysis: true })
     }).subscribe({
       next: ({ activities, needs }: any) => {
         this.roadWorkActivities = (activities ?? []).filter((item: any) => !!item?.properties && (this.enableMinorWorks || item.properties.isMinorWork !== true));
@@ -1530,7 +1595,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!value) {
       return '';
     }
-    return this.PROJECT_KIND_LABELS[value] || value;
+    return projectKindLabel(value);
   }
 
   private translateProjectType(value?: string): string {
@@ -1559,7 +1624,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   private tagProjectType(project: any, type: 'Bauvorhaben' | 'Bedarf'): any {
     return {
       ...project,
-      properties: { ...project.properties}
+      properties: { ...project.properties, analysisType: project.properties.isMinorWork === true ? 'Kleinmassnahme' : type }
     };
   }
 

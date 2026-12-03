@@ -9,6 +9,8 @@
       </h2>
 
       <div class="page-actions">
+        <button mat-stroked-button class="action-button" type="button" (click)="resetAnalysisFilters()">Alle Filter zurücksetzen</button>
+        <button mat-stroked-button class="action-button" type="button" (click)="showColumnSelector = !showColumnSelector" [attr.aria-expanded]="showColumnSelector">Spalten auswählen</button>
         <button mat-stroked-button class="action-button" type="button"
                 (click)="toggleGridVisibility()">
           {{ showGrid ? 'Tabelle ausblenden' : 'Tabelle anzeigen' }}
@@ -48,6 +50,13 @@
           Ansicht als Bild
         </button>
       </div>
+    </div>
+    <div *ngIf="showColumnSelector" class="analysis-column-selector">
+      <label *ngFor="let column of columnChoices">
+        <input type="checkbox" [checked]="isAnalysisColumnVisible(column.headerName || '')"
+               (change)="setAnalysisColumnVisible(column.headerName || '', $any($event.target).checked)">
+        {{ column.headerName }}
+      </label>
     </div>
     <p>
       <strong>{{ chartProjectCount }}</strong> Projekte und Bedarfe werden auf der Zeitlinie angezeigt,

@@ -28,24 +28,26 @@ export class RoadWorkActivityService {
   }
 
   getRoadWorkActivities({
-    id, status, summary = false, isMinorWork
+    id, status, summary = false, isMinorWork, analysis = false
   }: {
-    id?: string; status?: string; summary?: boolean; isMinorWork?: boolean
+    id?: string; status?: string; summary?: boolean; isMinorWork?: boolean; analysis?: boolean
   }  = {}):
     Observable<RoadWorkActivityFeature[]> {
     let queryString = "/roadworkactivity/";
-    if (id || status || summary || isMinorWork) {
+    if (id || status || summary || isMinorWork != null || analysis) {
       queryString += "?";
     }
     if (id) {
       // id is set >> only one activity >> other parameters (filters) than summary make no sense
       queryString += "uuid=" + id;
+      if (analysis) queryString += "&analysis=true";
       if (summary) {
         queryString += "&summary=true";
       }
     } else {
       // id is not set >> combine the other parameters
       let parameters: string[] = [];
+      if (analysis) parameters.push("analysis=true");
       if (status) {
         parameters.push("status=" + status);
       }

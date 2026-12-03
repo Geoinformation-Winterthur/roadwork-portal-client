@@ -32,6 +32,7 @@ import { AppConfigService } from 'src/services/app-config.service';
 import { ConfigurationData } from 'src/model/configuration-data';
 import { OrganisationalUnit } from 'src/model/organisational-unit';
 import { environment } from 'src/environments/environment';
+import { PROJECT_KIND_OPTIONS } from 'src/helper/project-kind-helper';
 import { StatusHelper } from 'src/helper/status-helper';
 import { EnumType } from 'src/model/enum-type';
 import { DocumentService } from 'src/services/document.service';
@@ -144,16 +145,7 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
   consultationInputsDisplayedColumns: string[] = ["orderer_org", "contact_person", "need", "realisation"];
 
   /** Hard-coded project kind options (distinct from backend-provided project types). */
-  readonly projectKindOptions = [  
-    { value: 'ROAD_PROJECT', label: 'Strassenprojekt' },
-    { value: 'STRUCTURES', label: 'Kunstbauten' },
-    { value: 'SEWER_CONSTRUCTION', label: 'Kanalbau' },
-    { value: 'SEWER_MAINTENANCE', label: 'Kanalsanierung' },
-    { value: 'WATERBODY', label: 'Gewässerprojekt' },
-    { value: 'UTILITY_CONSTRUCTION', label: 'Werkleitungsbau mit Instandstellung' },
-    { value: 'THIRD_PARTY', label: 'Im Auftrag Dritter' },
-    { value: 'OTHER', label: 'Übrige' }
-  ];
+  readonly projectKindOptions = PROJECT_KIND_OPTIONS;
   
   // OLD Values (before #643)
   /*readonly projectKindOptions = [

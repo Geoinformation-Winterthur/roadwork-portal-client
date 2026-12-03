@@ -27,14 +27,14 @@ export class RoadWorkNeedService {
     onlyMyNeeds, filterWithDeleteComment, relevance,
     dateOfCreation, status = [],
     roadWorkActivityUuid,
-    summary = false, isMinorWork
+    summary = false, isMinorWork, analysis = false
   }: {
     ids?: string[]; year?: number; filterFinishOptimumTo?: Date;
     name?: string; areaManagerUuid?: string; ordererUuid?: string;
     onlyMyNeeds?: boolean; filterWithDeleteComment?: boolean; relevance?: number;
     dateOfCreation?: Date; status?: string[];
     roadWorkActivityUuid?: string;
-    summary?: boolean; isMinorWork?: boolean
+    summary?: boolean; isMinorWork?: boolean; analysis?: boolean
   }  = {}): Observable<RoadWorkNeedFeature[]> {
     let queryString = "/roadworkneed/";
     let hasParameters = false;
@@ -119,6 +119,12 @@ export class RoadWorkNeedService {
         queryString += status[i];
         if (status.length > i + 1) queryString += ",";
       }
+    }
+
+    if (analysis) {
+      queryString += hasParameters ? "&" : "?";
+      hasParameters = true;
+      queryString += "analysis=true";
     }
 
     if (summary) {

@@ -299,3 +299,18 @@
   height: 9px;
   border-radius: 2px;
 }
+
+.analysis-column-selector { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 12px; max-height: 130px; overflow: auto; border: 1px solid #ddd; }
+.analysis-column-selector label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+/* AG Grid applies this class whenever the column filter is active. */
+:host ::ng-deep .project-grid .ag-header-cell.ag-header-cell-filtered {
+  background-color: #d5eaff;
+  box-shadow: inset 0 -3px 0 #1976d2;
+  color: #0d477f;
+  font-weight: 700;
+}
+:host ::ng-deep .project-grid .ag-header-cell-filtered .ag-icon-filter,
+:host ::ng-deep .project-grid .ag-header-cell-filtered .ag-header-icon {
+  color: #0d477f;
+}
+
