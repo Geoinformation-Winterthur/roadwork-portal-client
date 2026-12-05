@@ -6,6 +6,7 @@
 export class ActivityResponsibilityProperties {
     private _originalUuidOrganisationalUnit: string;
     private _originalUuidUser: string;
+    private _originalPersonName: string;
     private _originalPhase: string;
     private _phaseWithOrder: PhaseWithOrder = new PhaseWithOrder();
 
@@ -17,9 +18,11 @@ export class ActivityResponsibilityProperties {
         public responsibilityType: string = "ProjectLead", // Allowed values: ProjectLead, PhaseLead
         public phase: string = "",
         public sortOrder: number = 0,
+        public personName: string = "",
     ) {
         this._originalUuidOrganisationalUnit = uuidOrganisationalUnit;
         this._originalUuidUser = uuidUser;
+        this._originalPersonName = personName;
         this._originalPhase = phase;
         this._phaseWithOrder.phase = phase;
         this._phaseWithOrder.sortOrder = sortOrder;
@@ -33,7 +36,8 @@ export class ActivityResponsibilityProperties {
             json?.uuidUser,
             json?.responsibilityType,
             json?.phase,
-            json?.sortOrder
+            json?.sortOrder,
+            json?.personName ?? ""
         );
     }
     
@@ -51,6 +55,7 @@ export class ActivityResponsibilityProperties {
     public isChanged(): boolean {
         return this._originalUuidOrganisationalUnit != this.uuidOrganisationalUnit
             || this._originalUuidUser != this.uuidUser
+            || this._originalPersonName != this.personName
             || this._originalPhase != this.phase;
     }
 }

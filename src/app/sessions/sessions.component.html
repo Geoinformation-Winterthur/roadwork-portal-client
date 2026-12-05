@@ -271,6 +271,13 @@
       >
       </ag-grid-angular>
 
+      <div *ngIf="selectedSession?.historicalProjects?.length" style="margin: .5rem .25rem;">
+        <h5>Historische SKS-Zuordnungen</h5>
+        <div *ngFor="let item of selectedSession?.historicalProjects">
+          {{ item.number }} – {{ item.name }} ({{ item.date | date:'dd.MM.yyyy' }})
+        </div>
+        <small>Historische Zuordnungen dienen der Nachvollziehbarkeit und sind nicht Bestandteil der aktuellen Protokollerstellung.</small>
+      </div>
       <h5 style="margin: .25rem;margin-top: 1rem;">Bauvorhaben ({{ projectRows.length }})</h5>
       <ag-grid-angular
         #projectGrid

@@ -158,14 +158,14 @@
 
                                 <mat-form-field>
                                     <mat-label>Bemerkung</mat-label>
-                                    <textarea matInput maxlength="255" cdkTextareaAutosize cdkAutosizeMaxRows="15"
+                                    <textarea matInput cdkTextareaAutosize cdkAutosizeMaxRows="15"
                                         [(ngModel)]="roadWorkActivityFeature.properties.description" placeholder="Bemerkung eingeben.."
                                         [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed"></textarea>
                                 </mat-form-field>
 
                                 <mat-form-field>
                                     <mat-label>Beschrieb Bauvorhaben</mat-label>
-                                    <textarea matInput maxlength="255"
+                                    <textarea matInput
                                         #commentTextarea
                                         #autosize="cdkTextareaAutosize"
                                         cdkTextareaAutosize
@@ -412,19 +412,29 @@
                                     </mat-select>
                                 </mat-form-field>
 
-                                <mat-form-field>
-                                    <mat-label>PL</mat-label>
-                                    <mat-select [(ngModel)]="projectResponsibilityFeature.properties.uuidUser"
-                                        [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
-                                        <mat-option
-                                            *ngFor="let userByOrganisationalUnit of projectManagerUsersByOrganisationalUnit[projectResponsibilityFeature.properties.uuidOrganisationalUnit] ?? []"
-                                            [value]="userByOrganisationalUnit.uuid"
-                                            [disabled]="!userByOrganisationalUnit.active">
-                                            {{ userByOrganisationalUnit.firstName }} {{ userByOrganisationalUnit.lastName }}
-                                            {{ userByOrganisationalUnit.active ? '' : ' (inaktiv)' }}
-                                        </mat-option>
-                                    </mat-select>
-                                </mat-form-field>
+                                <div class="responsibility-person">
+                                    <mat-form-field>
+                                        <mat-label>PL</mat-label>
+                                        <mat-select [(ngModel)]="projectResponsibilityFeature.properties.uuidUser"
+                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed"
+                                            (selectionChange)="onUserChange(projectResponsibilityFeature)">
+                                            <mat-option value="">{{ projectResponsibilityFeature.properties.personName || '—' }}</mat-option>
+                                            <mat-option
+                                                *ngFor="let userByOrganisationalUnit of getResponsibilityUsers(projectResponsibilityFeature)"
+                                                [value]="userByOrganisationalUnit.uuid"
+                                                [disabled]="!userByOrganisationalUnit.active">
+                                                {{ userByOrganisationalUnit.firstName }} {{ userByOrganisationalUnit.lastName }}
+                                                {{ userByOrganisationalUnit.active ? '' : ' (inaktiv)' }}
+                                            </mat-option>
+                                        </mat-select>
+                                    </mat-form-field>
+                                    <mat-form-field *ngIf="!projectResponsibilityFeature.properties.uuidUser">
+                                        <mat-label>PL-Name</mat-label>
+                                        <input matInput [(ngModel)]="projectResponsibilityFeature.properties.personName"
+                                            placeholder="Name eingeben"
+                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
+                                    </mat-form-field>
+                                </div>
 
                                 <p>Lead Realisierung</p>
                             </div>
@@ -444,19 +454,29 @@
                                         </mat-select>
                                     </mat-form-field>
 
-                                    <mat-form-field>
-                                        <mat-label>PL</mat-label>
-                                        <mat-select [(ngModel)]="phaseResponsibilityFeature.properties.uuidUser"
-                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
-                                            <mat-option
-                                                *ngFor="let userByOrganisationalUnit of projectManagerUsersByOrganisationalUnit[phaseResponsibilityFeature.properties.uuidOrganisationalUnit] ?? []"
-                                                [value]="userByOrganisationalUnit.uuid"
-                                                [disabled]="!userByOrganisationalUnit.active">
-                                                {{ userByOrganisationalUnit.firstName }} {{ userByOrganisationalUnit.lastName }}
-                                                {{ userByOrganisationalUnit.active ? '' : ' (inaktiv)' }}
-                                            </mat-option>
-                                        </mat-select>
-                                    </mat-form-field>
+                                    <div class="responsibility-person">
+                                        <mat-form-field>
+                                            <mat-label>PL</mat-label>
+                                            <mat-select [(ngModel)]="phaseResponsibilityFeature.properties.uuidUser"
+                                                [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed"
+                                                (selectionChange)="onUserChange(phaseResponsibilityFeature)">
+                                                <mat-option value="">{{ phaseResponsibilityFeature.properties.personName || '—' }}</mat-option>
+                                                <mat-option
+                                                    *ngFor="let userByOrganisationalUnit of getResponsibilityUsers(phaseResponsibilityFeature)"
+                                                    [value]="userByOrganisationalUnit.uuid"
+                                                    [disabled]="!userByOrganisationalUnit.active">
+                                                    {{ userByOrganisationalUnit.firstName }} {{ userByOrganisationalUnit.lastName }}
+                                                    {{ userByOrganisationalUnit.active ? '' : ' (inaktiv)' }}
+                                                </mat-option>
+                                            </mat-select>
+                                        </mat-form-field>
+                                        <mat-form-field *ngIf="!phaseResponsibilityFeature.properties.uuidUser">
+                                            <mat-label>PL-Name</mat-label>
+                                            <input matInput [(ngModel)]="phaseResponsibilityFeature.properties.personName"
+                                                placeholder="Name eingeben"
+                                                [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
+                                        </mat-form-field>
+                                    </div>
 
                                     <mat-form-field>
                                         <mat-label>Phasenverantwortung</mat-label>

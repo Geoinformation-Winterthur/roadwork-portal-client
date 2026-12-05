@@ -1064,6 +1064,12 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     const dates = this.TIMELINE_DATE_FIELDS
       .map(def => ({ label: def.label, value: this.ganttTimestamp(props[def.key]) }))
       .filter(item => item.value > 0 && (item.label !== 'OKS aktiv' || props.isOksActive === true));
+    for (const entry of props.sksHistory || []) {
+      const value = this.ganttTimestamp(entry.date);
+      if (value > 0 && !dates.some(d => d.label === 'SKS genehmigt' && d.value === value)) {
+        dates.push({ label: 'SKS genehmigt', value });
+      }
+    }
     if (!dates.length) { return null; }
     const timestamps = dates.map(item => item.value);
     const start = Math.min(...timestamps);
@@ -1291,6 +1297,14 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         const dates = def.keys.map((key, keyIndex) => ({ timestamp: this.ganttTimestamp(props[key]), keyIndex }))
           .filter(item => item.timestamp > 0);
         const points = def.allDates ? dates : dates.slice(0, 1);
+        if (def.label === 'SKS (genehmigt)') {
+          for (const entry of props.sksHistory || []) {
+            const timestamp = this.ganttTimestamp(entry.date);
+            if (timestamp > 0 && !points.some(p => p.timestamp === timestamp)) {
+              points.push({ timestamp, keyIndex: 0 });
+            }
+          }
+        }
         if (!points.length && def.flag && def.label !== 'OKS aktiv' && realRanges[index]) {
           points.push({ timestamp: realRanges[index]!.start, keyIndex: -1 });
         }

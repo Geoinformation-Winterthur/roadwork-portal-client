@@ -182,7 +182,7 @@ export class EditActivityMapComponent implements OnInit {
     function isRoadWorkActFinished(feature: any): boolean {
       let status: string = feature.get('status');
       let dateSksReal = feature.get('dateSksReal');
-      if (status === 'coordinated' && dateSksReal)
+      if (status === 'coordinated' && (dateSksReal || feature.get('hasSksHistory')))
         return true;
       return false;
     }
@@ -646,6 +646,7 @@ export class EditActivityMapComponent implements OnInit {
 
       activityFeature.set("status", this.roadWorkActivityFeat.properties.status);
       activityFeature.set("dateSksReal", this.roadWorkActivityFeat.properties.dateSksReal);
+      activityFeature.set("hasSksHistory", !!this.roadWorkActivityFeat.properties.sksHistory?.length);
 
       this.roadWorkActivitySource.clear();
       this.roadWorkActivitySource.addFeature(activityFeature);

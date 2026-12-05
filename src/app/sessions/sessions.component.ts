@@ -71,6 +71,7 @@ interface Session {
 
   /** Independent lists built once and kept on the session object. */
   childrenProjects: SessionChild[];        // only isRoadworkProject === true
+  historicalProjects?: Array<{ id: string; name: string; number: string; date: string }>;
   childrenPresent: SessionChild[];         // people list with isPresent flags applied from CSV
   childrenDistribution: SessionChild[];    // people list with isDistributionList flags applied from CSV
 
@@ -693,6 +694,13 @@ export class SessionsComponent implements OnInit {
                 } as any;
               });
 
+              // Historical membership is read-only and deliberately excluded from protocol generation.
+              const historicalProjects = s.isMinorWork ? [] : (activities || []).flatMap(act =>
+                act.properties.isMinorWork ? [] : (act.properties.sksHistory || [])
+                  .filter(entry => String(entry.number) === key)
+                  .map(entry => ({ id: act.properties.uuid, name: act.properties.name,
+                    number: act.properties.roadWorkActivityNo || '', date: entry.date })));
+
               // Switch to the correct default people list depending if SKS or KMS (Kleinmassnahme)
               let basePeopleForSession = s.dateType === "SKS" ? basePeople : basePeopleMinorWork;
 
@@ -713,6 +721,7 @@ export class SessionsComponent implements OnInit {
 
               return {
                 ...s,
+                historicalProjects,
                 childrenProjects,
                 childrenPresent: allPeopleWithFlags,
                 childrenDistribution: allPeopleWithFlags,

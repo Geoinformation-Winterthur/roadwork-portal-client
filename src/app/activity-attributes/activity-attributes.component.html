@@ -709,7 +709,7 @@
                                                             [(ngModel)]="roadWorkActivityFeature.properties.dateSksPlanned"
                                                             (selectionChange)="onSksPlannedChanged($event.value)"
                                                             [formControl]="dateSksPlannedControl"
-                                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">                                                            
+                                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed || repeatSks">                                                            
                                                             <mat-option
                                                                 *ngFor="let plannedDateSks of configurationData.plannedDatesSks; let i = index"
                                                                 [value]="plannedDateSks">
@@ -719,6 +719,30 @@
                                                         </mat-select>
                                                     </mat-form-field>
                                                 </form>
+                                                <div *ngIf="roadWorkActivityFeature.properties.isMinorWork !== true">
+                                                    <div>
+                                                        <strong>Bisherige SKS-Sitzungen</strong>
+                                                        <div *ngIf="roadWorkActivityFeature.properties.sksHistory == null">SKS-Historie wurde vom Server nicht geliefert.</div>
+                                                        <div *ngIf="roadWorkActivityFeature.properties.sksHistory?.length === 0">Keine historischen Sitzungen erfasst.</div>
+                                                        <div *ngFor="let entry of roadWorkActivityFeature.properties.sksHistory">
+                                                            {{ entry.date | date:'dd.MM.yyyy' }} ({{ entry.number }})
+                                                        </div>
+                                                    </div>
+                                                    <mat-checkbox *ngIf="canRepeatSks" [checked]="repeatSks"
+                                                        (change)="toggleRepeatSks($event.checked)">Erneut traktandieren</mat-checkbox>
+                                                    <div *ngIf="repeatSks">
+                                                        <p *ngIf="roadWorkActivityFeature.properties.dateSksReal">Bisherige genehmigte SKS: {{ roadWorkActivityFeature.properties.dateSksReal | date:'dd.MM.yyyy' }} ({{ roadWorkActivityFeature.properties.sksNo }})</p>
+                                                        <mat-form-field appearance="fill">
+                                                            <mat-label>Neue Sitzung SKS terminiert</mat-label>
+                                                            <mat-select [(ngModel)]="roadWorkActivityFeature.properties.repeatSksDate">
+                                                                <mat-option *ngFor="let date of repeatSksDates" [value]="date">
+                                                                    {{ date | date:'dd.MM.yyyy' }} ({{ getSksNo(date) }})
+                                                                </mat-option>
+                                                            </mat-select>
+                                                        </mat-form-field>
+                                                        <p>Die bestehende BV-Nr. bleibt unverändert.</p>
+                                                    </div>
+                                                </div>
                                                 <form *ngIf="roadWorkActivityFeature.properties.isMinorWork !== true">
                                                     <mat-form-field appearance="fill">
                                                         <mat-label>OKS (Operative Koord.)</mat-label>
@@ -765,7 +789,7 @@
                                                         <mat-select
                                                             [(ngModel)]="roadWorkActivityFeature.properties.dateSksReal"
                                                             [formControl]="dateSksControl"
-                                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
+                                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed || repeatSks">
                                                             <mat-option
                                                                 *ngFor="let plannedDateSks of configurationData.plannedDatesSks"
                                                                 value="{{plannedDateSks}}">{{plannedDateSks |

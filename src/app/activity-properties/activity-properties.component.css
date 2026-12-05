@@ -31,6 +31,12 @@
     gap: 1rem;
 }
 
+.responsibility-person {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
 mat-form-field {
   min-width: 20px;
 }

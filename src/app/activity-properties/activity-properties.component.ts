@@ -134,7 +134,7 @@ export class ActivityPropertiesComponent implements OnInit {
     // - user is active
     // - is (not) member of tba depending on selected value in "Umsetzung durch Dritte"
     const tbaSelected = !this.roadWorkActivityFeature.properties.implementationByThird;
-    const projectManagerUsers = this.allUsers.filter(user => user.active && user.organisationalUnit.isCivilEngineering === tbaSelected);
+    const projectManagerUsers = this.allUsers.filter(user => user.active && user.organisationalUnit?.isCivilEngineering === tbaSelected);
 
     // map the relevant users (project managers) to a dictionary by organisational unit (key: orgUnit, value: user[])
     this.projectManagerUsersByOrganisationalUnit = projectManagerUsers.reduce((orgUnit, user) => {
@@ -146,44 +146,31 @@ export class ActivityPropertiesComponent implements OnInit {
       return orgUnit;
     }, {} as Record<string, User[]>);
 
-    // add already assigned user (project), might be filtered by now
-    this.addToProjectManagerUsersIfNotExists(this.projectResponsibilityFeature.properties.uuidUser)
-
-    // add already assigned user (phases), might be filtered by now
-    for (const phaseResponsibility of this.phaseResponsibilityFeatures) {
-      this.addToProjectManagerUsersIfNotExists(phaseResponsibility.properties.uuidUser)
-    }
-
-    // get the org units with project managers
+    // Keep assigned units visible, including historical assignments with no active users.
+    const assignedUnits = new Set([
+      this.projectResponsibilityFeature.properties.uuidOrganisationalUnit,
+      ...this.phaseResponsibilityFeatures.map(item => item.properties.uuidOrganisationalUnit)
+    ].filter(Boolean));
     this.organisationalUnits = this.allOrganisationalUnits.filter(
-      orgUnit => Object.keys(this.projectManagerUsersByOrganisationalUnit).includes(orgUnit.uuid)
+      orgUnit => Object.prototype.hasOwnProperty.call(this.projectManagerUsersByOrganisationalUnit, orgUnit.uuid)
+        || assignedUnits.has(orgUnit.uuid)
     );
   }
 
-  /**
-  * Adds a user to this.usersByOrganisationalUnit if not containing yet.
-  *
-  * @param user The user to add.
-  */
-  addToProjectManagerUsersIfNotExists(userUuid: string) {
-    const user = this.allUsers.find(user => user.uuid === userUuid);
-    if (!user) return;
+  getResponsibilityUsers(responsibilityFeature: ActivityResponsibilityFeature): User[] {
+    const properties = responsibilityFeature.properties;
+    const users = this.projectManagerUsersByOrganisationalUnit[properties.uuidOrganisationalUnit] ?? [];
+    const assignedUser = this.allUsers.find(user => user.uuid === properties.uuidUser);
 
-    const orgUnitUuid = user.organisationalUnit.uuid;
+    // Preserve this row's assigned person even if inactive or now employed by another unit.
+    return assignedUser && !users.some(user => user.uuid === assignedUser.uuid)
+      ? [...users, assignedUser]
+      : users;
+  }
 
-    if (!this.projectManagerUsersByOrganisationalUnit[orgUnitUuid]) {
-      // add both if org unit missing
-      this.projectManagerUsersByOrganisationalUnit[orgUnitUuid] = [];
-      this.projectManagerUsersByOrganisationalUnit[orgUnitUuid].push(user);
-    }
-    else {
-      // add user if missing 
-      const userExists = this.projectManagerUsersByOrganisationalUnit[orgUnitUuid].some(
-        elem => elem.uuid === user.uuid);
-
-      if (!userExists) {
-        this.projectManagerUsersByOrganisationalUnit[orgUnitUuid].push(user);
-      }
+  onUserChange(responsibilityFeature: ActivityResponsibilityFeature) {
+    if (responsibilityFeature.properties.uuidUser) {
+      responsibilityFeature.properties.personName = '';
     }
   }
 

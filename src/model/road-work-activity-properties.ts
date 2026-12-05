@@ -57,6 +57,8 @@ export class RoadWorkActivityProperties {
     dateSksReal?: Date; // Modul Sitzungen, gehnehmigt: "SKS"
     dateSksPlanned?: Date; // Modul Sitzungen, terminiert: "SKS"
     sksNo?: number | null;
+    sksHistory?: Array<{ number: number; date: string }>;
+    repeatSksDate?: Date | null;
     dateKap?: Date; // Modul Sitzungen, berechnet: "KAP"
     dateKapReal?: Date; // Modul Sitzungen, gehnehmigt: "KAP"
     dateOks?: Date; // OKS Berechnet

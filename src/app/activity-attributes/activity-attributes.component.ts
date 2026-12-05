@@ -395,6 +395,8 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
     rwPoly.coordinates = roadWorkActivity.geometry.coordinates;
     roadWorkActivity.geometry = rwPoly;
     this.roadWorkActivityFeature = roadWorkActivity;
+    this.repeatSks = false;
+    if (roadWorkActivity.properties.isEditingAllowed) this.dateSksPlannedControl.enable({ emitEvent: false });
     this.involvedOrgsNames = [];
     this.primaryNeed = new RoadWorkNeedFeature();
 
@@ -550,6 +552,10 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
    */
   update(publish: boolean = false, newStatus: string = "") {
     if (this.roadWorkActivityFeature && this.roadWorkActivityFeature.properties.uuid) {
+      if (this.repeatSks && !this.roadWorkActivityFeature.properties.repeatSksDate) {
+        this.snckBar.open('Bitte wählen Sie den neuen SKS-Termin.', '', { duration: 4000 });
+        return;
+      }
       if (publish) this.roadWorkActivityFeature.properties.isPrivate = false;
       let oldStatus = this.roadWorkActivityFeature.properties.status;
       if (newStatus) this.roadWorkActivityFeature.properties.status = newStatus;
@@ -575,11 +581,13 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
                         if (roadWorkActivityFeature.properties.investmentNo == 0)
                           roadWorkActivityFeature.properties.investmentNo = undefined;
                         this.roadWorkActivityFeature = roadWorkActivityFeature;
+                        this.repeatSks = false;
+                        if (roadWorkActivityFeature.properties.isEditingAllowed) this.dateSksPlannedControl.enable({ emitEvent: false });
                         this.managementArea = managementArea;
 
                         // Inform the OL-layer styling if activity is finished.
                         if (roadWorkActivityFeature.properties.status == "coordinated" &&
-                          roadWorkActivityFeature.properties.dateSksReal) {
+                          (roadWorkActivityFeature.properties.dateSksReal || roadWorkActivityFeature.properties.sksHistory?.length)) {
                           this.editActivityMap.setRoadworkActivityFinished();
                         }
 
@@ -1326,6 +1334,31 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
     }
 
     return -1;
+  }
+
+  repeatSks = false;
+
+  get canRepeatSks(): boolean {
+    const p = this.roadWorkActivityFeature?.properties;
+    return !!(p?.uuid && p.isEditingAllowed && !p.isMinorWork && p.roadWorkActivityNo?.trim() &&
+      ((p.sksNo && p.sksNo > 0 && (p.dateSksReal || p.dateSksPlanned)) || p.sksHistory?.length));
+  }
+
+  get repeatSksDates(): Date[] {
+    const p = this.roadWorkActivityFeature?.properties;
+    if (!p) return [];
+    const previousDates = [p.dateSksReal, p.dateSksPlanned, ...(p.sksHistory || []).map(entry => entry.date)];
+    const previous = Math.max(0, ...previousDates.filter(d => !!d).map(d => new Date(d!).getTime()));
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return (this.configurationData.plannedDatesSks || []).filter(d =>
+      new Date(d).getTime() > previous && new Date(d).getTime() >= today.getTime());
+  }
+
+  toggleRepeatSks(checked: boolean): void {
+    this.repeatSks = checked && this.canRepeatSks;
+    if (this.roadWorkActivityFeature) this.roadWorkActivityFeature.properties.repeatSksDate = null;
+    if (this.repeatSks) this.dateSksPlannedControl.disable({ emitEvent: false });
+    else if (this.roadWorkActivityFeature?.properties.isEditingAllowed) this.dateSksPlannedControl.enable({ emitEvent: false });
   }
 
   onSksPlannedChanged(selectedDate: Date) {
