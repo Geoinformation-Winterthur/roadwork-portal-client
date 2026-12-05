@@ -44,7 +44,7 @@
       </button>
 
       <button mat-button (click)="saveDetails(); savePeopleAsCsv();"
-              [disabled]="!selectedNode?.data?.sksNo || ( !detailsForm.dirty && !peopleDirty ) || detailsForm.invalid"
+              [disabled]="!selectedNode?.data?.sksNo || !selectedNode?.data?.plannedDate || ( !detailsForm.dirty && !peopleDirty ) || detailsForm.invalid"
               style="margin: 1em;background-color: rgb(236,236,234);">
               <mat-icon aria-label="Icon zeigt Diskette">save</mat-icon>&nbsp;SPEICHERN
       </button>
@@ -276,7 +276,6 @@
         <div *ngFor="let item of selectedSession?.historicalProjects">
           {{ item.number }} – {{ item.name }} ({{ item.date | date:'dd.MM.yyyy' }})
         </div>
-        <small>Historische Zuordnungen dienen der Nachvollziehbarkeit und sind nicht Bestandteil der aktuellen Protokollerstellung.</small>
       </div>
       <h5 style="margin: .25rem;margin-top: 1rem;">Bauvorhaben ({{ projectRows.length }})</h5>
       <ag-grid-angular

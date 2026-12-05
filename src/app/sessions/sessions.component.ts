@@ -57,7 +57,7 @@ interface Session {
   attachments: string;
   acceptance1: string;
   miscItems: string;
-  plannedDate?: Date;
+  plannedDate?: Date | null;
   sksNo?: number;
   errorMessage?: string;
 
@@ -433,7 +433,7 @@ export class SessionsComponent implements OnInit {
       minWidth: 160,
       flex: 1,
       valueFormatter: params => {
-        if (!params.value) return '';
+        if (!params.value) return 'Datum unbekannt';
         const d = new Date(params.value);
         if (isNaN(d.getTime())) return '';
 
@@ -579,13 +579,13 @@ export class SessionsComponent implements OnInit {
 
         const futureOKS = rows
           .filter(r => r.dateType?.toUpperCase() === 'OKS' && r.plannedDate && r.plannedDate >= now)
-          .sort((a, b) => a.plannedDate.getTime() - b.plannedDate.getTime());
+          .sort((a, b) => a.plannedDate!.getTime() - b.plannedDate!.getTime());
 
         this.nextSessionDateOKS = this.formatDate(futureOKS[0]?.plannedDate ?? null);
 
         const futureKAP = rows
           .filter(r => r.dateType?.toUpperCase() === 'KAP' && r.plannedDate && r.plannedDate >= now)
-          .sort((a, b) => a.plannedDate.getTime() - b.plannedDate.getTime());
+          .sort((a, b) => a.plannedDate!.getTime() - b.plannedDate!.getTime());
 
         this.nextSessionDateKAP = this.formatDate(futureKAP[0]?.plannedDate ?? null);
 
@@ -595,9 +595,9 @@ export class SessionsComponent implements OnInit {
             id: String(idx + 1),
             sessionType: row.dateType.toUpperCase(),
             isMinorWork: this.sessionIsMinorWork(row),
-            reportType: this.SESSION_TYPE_TO_UI[row.reportType] ?? this.SESSION_TYPE_TO_UI["PRE_PROTOCOL"],
+            reportType: row.plannedDate ? (this.SESSION_TYPE_TO_UI[row.reportType] ?? this.SESSION_TYPE_TO_UI["PRE_PROTOCOL"]) : 'Historisch (Status unbekannt)',
             sessionName: 'Sitzung ' + row.sksNo,
-            sessionDate: row.plannedDate?.toString() ?? '',
+            sessionDate: row.plannedDate?.toString() ?? 'Datum unbekannt',
             plannedDate: row.plannedDate,
             sksNo: row.sksNo,
             sessionCreator: row.sessionCreator ?? '',
@@ -659,10 +659,22 @@ export class SessionsComponent implements OnInit {
             }));
 
             const matchedActivityIds = new Set<string>();
+            // A historical membership can belong to multiple sessions.
+            const historicalMemberships = new Map<string, RoadWorkActivityFeature[]>();
+            for (const act of activities ?? []) {
+              if (act.properties?.isMinorWork) continue;
+              const numbers = new Set((act.properties?.sksHistory || []).map(entry => String(entry.number)));
+              for (const number of numbers) {
+                if (!historicalMemberships.has(number)) historicalMemberships.set(number, []);
+                historicalMemberships.get(number)!.push(act);
+              }
+            }
 
             const enriched = sessions.map(s => {
               const key = String(s?.sksNo);
-              const acts = actsBySKsNo.get(key) ?? [];
+              const directActs = actsBySKsNo.get(key) ?? [];
+              const historyActs = historicalMemberships.get(key) ?? [];
+              const acts = Array.from(new Map([...directActs, ...historyActs].map(act => [act.properties.uuid, act])).values());
 
               for (const act of acts) {
                 const uuid = act?.properties?.uuid;
@@ -729,69 +741,10 @@ export class SessionsComponent implements OnInit {
               };
             });
 
-            const unmatchedActs = (activities ?? []).filter(
-              a => a?.properties?.uuid && !matchedActivityIds.has(a.properties.uuid)
-            );
-
-            // Add empty session at the end with the remaining activities
-            // Currently all activities (isMinorWork (KMS) and not isMinorWork (SKS)) people for SKS only, split? 
-            if (unmatchedActs.length > 0) {
-              const unknownProjects: SessionChild[] = unmatchedActs.map(act => {
-                const { type, section, name } = act.properties;
-
-                const joinedName = [type, name, section]
-                  .filter(v => v && String(v).trim().length > 0)
-                  .join('/ ');
-
-                return {
-                  id: String(act.properties.uuid),
-                  name: joinedName,
-                  isRoadworkProject: true,
-                  roadWorkActivityNo: act.properties.roadWorkActivityNo,
-                };
-              });
-
-              const uniq = new Map<string, SessionChild>();
-              for (const p of basePeople) {
-                const k = this.normalizeEmail(p.mailAddress ?? p.id);
-                if (!uniq.has(k)) uniq.set(k, p);
-              }
-              const allPeopleBase = Array.from(uniq.values());
-              const allPeopleUnknown = this.applyCsvFlags(allPeopleBase, '', '');
-
-              const unknownSession: Session = {
-                id: null as any,
-                isMinorWork: false,
-                reportType: '-',
-                sessionName: 'Sitzung Unbekannt',
-                prevSessionDate: '',
-                sessionDate: '',
-                nextSessionDate: '',
-                plannedDate: null as any,
-                sksNo: undefined as any,
-                sessionCreator: '',
-                acceptance1: '-',
-                attachments: '-',
-                miscItems: '-',
-                errorMessage: '',
-                location: '',
-                timeWindow: '',
-                chairperson: '',
-                minuteTaker: '',
-                childrenProjects: unknownProjects,
-                childrenPresent: allPeopleUnknown,
-                childrenDistribution: allPeopleUnknown,
-                children: [...unknownProjects, ...allPeopleUnknown],
-                presentUserIds: '',
-                distributionUserIds: ''
-              };
-
-              enriched.push(unknownSession);
-            }
-
             const sorted = enriched.sort((a, b) => {
-              if (a.id === 'unbekannt') return 1;
-              if (b.id === 'unbekannt') return -1;
+              if (!a.plannedDate && b.plannedDate) return 1;
+              if (a.plannedDate && !b.plannedDate) return -1;
+              if (!a.plannedDate && !b.plannedDate) return (b.sksNo || 0) - (a.sksNo || 0);
               const ad = a.plannedDate ? new Date(a.plannedDate as any).getTime() : NaN;
               const bd = b.plannedDate ? new Date(b.plannedDate as any).getTime() : NaN;
               if (isNaN(ad) || isNaN(bd)) return 0;
@@ -896,6 +849,7 @@ export class SessionsComponent implements OnInit {
     }
 
     this.detailsForm.enable({ emitEvent: false });
+    if (!session.plannedDate) this.detailsForm.disable({ emitEvent: false });
     this.detailsForm.patchValue(
       {
         plannedDate: session?.plannedDate ?? null,
@@ -1626,8 +1580,10 @@ export class SessionsComponent implements OnInit {
     saveAs(blob, TITLE_PROTOCOL_NAME_MINOR_WORKS + ' - ' + reportType + '.docx');
   }
 
-  formatDate(dateInput: string | Date): string {
+  formatDate(dateInput: string | Date | null | undefined): string {
+    if (!dateInput) return '';
     const d = new Date(dateInput);
+    if (isNaN(d.getTime())) return '';
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();

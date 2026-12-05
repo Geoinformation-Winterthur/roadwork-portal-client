@@ -1296,12 +1296,12 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         if (def.flag && props[def.flag] !== true) { return []; }
         const dates = def.keys.map((key, keyIndex) => ({ timestamp: this.ganttTimestamp(props[key]), keyIndex }))
           .filter(item => item.timestamp > 0);
-        const points = def.allDates ? dates : dates.slice(0, 1);
+        const points: Array<{ timestamp: number; keyIndex: number; sksNumber?: number }> = def.allDates ? dates : dates.slice(0, 1);
         if (def.label === 'SKS (genehmigt)') {
           for (const entry of props.sksHistory || []) {
             const timestamp = this.ganttTimestamp(entry.date);
             if (timestamp > 0 && !points.some(p => p.timestamp === timestamp)) {
-              points.push({ timestamp, keyIndex: 0 });
+              points.push({ timestamp, keyIndex: 0, sksNumber: Number(entry.number) });
             }
           }
         }
@@ -1311,7 +1311,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         return points.map(point => ({
           value: [point.timestamp, index],
           projectName: labels[index],
-          milestoneLabel: def.label + (def.allDates ? (point.keyIndex === 0 ? ' (Start)' : ' (Ende)') : ''),
+          milestoneLabel: def.label + (point.sksNumber != null ? ` (SKS ${point.sksNumber})` : (def.allDates ? (point.keyIndex === 0 ? ' (Start)' : ' (Ende)') : '')),
           date: point.keyIndex === -1 ? null : point.timestamp,
           roadWorkActivityNo: props.roadWorkActivityNo || props.roadWorkNeedNo || '-'
         }));

@@ -23,7 +23,7 @@ export interface CreateSessionDto {
 export interface SessionDto {
   sksNo: number;
   dateType: string;
-  plannedDate: string;
+  plannedDate: string | null;
   reportType: string;
   acceptance1: string;
   attachments: string;
@@ -81,7 +81,7 @@ export class SessionService {
   // Convert string date from API to JS Date
   private parseSession = (row: any): SessionData => ({
     ...row,
-    plannedDate: row?.plannedDate ? new Date(row.plannedDate) : new Date()
+    plannedDate: row?.plannedDate ? new Date(row.plannedDate) : null
   });
 
   // Convert JS Date to ISO string before sending to API (when you add POST/PUT)

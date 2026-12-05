@@ -4,7 +4,7 @@
  */
 
 export class SessionData {     
-    plannedDate: Date = new Date();
+    plannedDate: Date | null = null;
     reportType: string = "";
     dateType: string = "";
     sksNo: number = 0;
