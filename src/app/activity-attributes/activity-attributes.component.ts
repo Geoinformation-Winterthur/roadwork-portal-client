@@ -1207,7 +1207,7 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
     if (newStatus === 'inconsult1' || newStatus === 'inconsult2') {
       paragraphs.push(
         'Bitte beurteile, ob in deinem Bereich Bedarf zum Mitbauen besteht oder nicht. Mit Klick auf obigen Link gelangst du zum Bauvorhaben.',
-        'Sollte Bedarf vorhanden sein, so bitten wir dich, den Button «Bedarf erfassen» zu benutzen (Hinweis: Perimeter und Zeitbedarf sind als Vorschlag bereits hinterlegt und können individuell angepasst werden). Du hilfst uns durch Erfassen eines neuen Bedarfs, dein Anliegen besser zu verstehen. Sollte kein Interesse bestehen, dann wähle bitte «Kein Bedarf».'
+        'Sollte Bedarf vorhanden sein, so bitten wir dich, den Button «Bedarf erfassen» zu benutzen (Hinweis: Perimeter und Zeitbedarf sind als Vorschlag bereits hinterlegt und können individuell angepasst werden – du findest den Button bei der Vernehmlassung ganz unten). Du hilfst uns durch Erfassen eines neuen Bedarfs, dein Anliegen besser zu verstehen. Sollte kein Interesse bestehen, dann wähle bitte «Kein Bedarf».'
       );
     } else {
       paragraphs.push('Mit Klick auf obigen Link kannst du das Bauvorhaben beurteilen und bei Bedarf eine Rückmeldung geben.');
@@ -1344,14 +1344,21 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
       ((p.sksNo && p.sksNo > 0 && (p.dateSksReal || p.dateSksPlanned)) || p.sksHistory?.length));
   }
 
-  get repeatSksDates(): Date[] {
+  // Keep the full SKS dropdown visible and disable dates that cannot be used for repetition.
+  isEligibleRepeatSksDate(selectedDate: Date): boolean {
     const p = this.roadWorkActivityFeature?.properties;
-    if (!p) return [];
+    if (!p || !selectedDate) return false;
     const previousDates = [p.dateSksReal, p.dateSksPlanned, ...(p.sksHistory || []).map(entry => entry.date)];
     const previous = Math.max(0, ...previousDates.filter(d => !!d).map(d => new Date(d!).getTime()));
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    return (this.configurationData.plannedDatesSks || []).filter(d =>
-      new Date(d).getTime() > previous && new Date(d).getTime() >= today.getTime());
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selected = new Date(selectedDate).getTime();
+    return !isNaN(selected) && selected > previous && selected >= today.getTime()
+      && this.getSksNo(selectedDate) > 0;
+  }
+
+  get repeatSksDates(): Date[] {
+    return (this.configurationData.plannedDatesSks || []).filter(d => this.isEligibleRepeatSksDate(d));
   }
 
   toggleRepeatSks(checked: boolean): void {

@@ -714,7 +714,7 @@ export class SessionsComponent implements OnInit {
                     number: act.properties.roadWorkActivityNo || '', date: entry.date })));
 
               // Switch to the correct default people list depending if SKS or KMS (Kleinmassnahme)
-              let basePeopleForSession = s.dateType === "SKS" ? basePeople : basePeopleMinorWork;
+              let basePeopleForSession = s.sessionType === "SKS" ? basePeople : basePeopleMinorWork;
 
               const uniq = new Map<string, SessionChild>();
               for (const p of basePeopleForSession) {
@@ -1053,10 +1053,19 @@ export class SessionsComponent implements OnInit {
   private createNewSession(isMinorWork: boolean, newSksNo: number, defaultPlannedDate: Date, defaultPlannedDateForBackend: string): void {
     this.isDataLoading = true;
 
+    // Persist the same defaults that the UI shows for a newly created session.
+    const initialDetails = {
+      location: 'Stadt Winterthur, Departement Bau und Mobilität, Tiefbauamt, Superblock, Pionierstrasse 7 (Sitzungszimmer SZ Public B001 PION5)',
+      timeWindow: '10:30-12:00',
+      chairperson: 'Stefan Gahler, TBA APK (Leitung Planung & Koordination)',
+      minuteTaker: 'Tobias Juaon / Abteilung Planung und Koordination (APK)'
+    };
+
     this.sessionService.createSession({
       sksNo: newSksNo,
       plannedDateForBackend: defaultPlannedDateForBackend,
-      dateType: isMinorWork ? 'KMS' : 'SKS'
+      dateType: isMinorWork ? 'KMS' : 'SKS',
+      ...initialDetails
     })
       .pipe(finalize(() => this.isDataLoading = false))
       .subscribe({
@@ -1072,10 +1081,10 @@ export class SessionsComponent implements OnInit {
             sessionDate: created.plannedDate?.toString() ?? defaultPlannedDate.toString(),
             plannedDate: created.plannedDate ?? defaultPlannedDate,
             sessionCreator: '',
-            location: 'Stadt Winterthur, Departement Bau und Mobilität, Tiefbauamt, Superblock, Pionierstrasse 7 (Sitzungszimmer SZ Public B001 PION5)',
-            timeWindow: '10:30-12:00',
-            chairperson: 'Stefan Gahler, TBA APK (Leitung Planung & Koordination)',
-            minuteTaker: 'Tobias Juaon / Abteilung Planung und Koordination (APK)',
+            location: initialDetails.location,
+            timeWindow: initialDetails.timeWindow,
+            chairperson: initialDetails.chairperson,
+            minuteTaker: initialDetails.minuteTaker,
             acceptance1: 'Das Protokoll wird ohne Anmerkungen verdankt.',
             attachments: 'Keine',
             miscItems: 'Keine',

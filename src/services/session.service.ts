@@ -18,6 +18,10 @@ export interface CreateSessionDto {
   miscItems?: string;
   presentUserIds?: string;           // CSV of IDs
   distributionUserIds?: string;      // CSV of IDs
+  location?: string;
+  timeWindow?: string;
+  chairperson?: string;
+  minuteTaker?: string;
 }
 
 export interface SessionDto {

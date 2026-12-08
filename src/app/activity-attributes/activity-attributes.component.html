@@ -734,13 +734,19 @@
                                                         <p *ngIf="roadWorkActivityFeature.properties.dateSksReal">Bisherige genehmigte SKS: {{ roadWorkActivityFeature.properties.dateSksReal | date:'dd.MM.yyyy' }} ({{ roadWorkActivityFeature.properties.sksNo }})</p>
                                                         <mat-form-field appearance="fill">
                                                             <mat-label>Neue Sitzung SKS terminiert</mat-label>
-                                                            <mat-select [(ngModel)]="roadWorkActivityFeature.properties.repeatSksDate">
-                                                                <mat-option *ngFor="let date of repeatSksDates" [value]="date">
+                                                            <mat-select [(ngModel)]="roadWorkActivityFeature.properties.repeatSksDate"
+                                                                [ngModelOptions]="{ standalone: true }"
+                                                                [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
+                                                                <mat-option *ngFor="let date of configurationData.plannedDatesSks" [value]="date"
+                                                                    [disabled]="!isEligibleRepeatSksDate(date)">
                                                                     {{ date | date:'dd.MM.yyyy' }} ({{ getSksNo(date) }})
                                                                 </mat-option>
                                                             </mat-select>
                                                         </mat-form-field>
-                                                        <p>Die bestehende BV-Nr. bleibt unverändert.</p>
+                                                        <p *ngIf="repeatSksDates.length === 0" style="color:#a15d00;">
+                                                            Keine spätere SKS-Sitzung verfügbar. Bitte einen zukünftigen SKS-Termin in der Sitzungskonfiguration erfassen.
+                                                        </p>
+                                                        <p style="margin: -16px 0 4px 0;">Die bestehende BV-Nr. bleibt unverändert.</p>
                                                     </div>
                                                 </div>
                                                 <form *ngIf="roadWorkActivityFeature.properties.isMinorWork !== true">
@@ -789,7 +795,7 @@
                                                         <mat-select
                                                             [(ngModel)]="roadWorkActivityFeature.properties.dateSksReal"
                                                             [formControl]="dateSksControl"
-                                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed || repeatSks">
+                                                            [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
                                                             <mat-option
                                                                 *ngFor="let plannedDateSks of configurationData.plannedDatesSks"
                                                                 value="{{plannedDateSks}}">{{plannedDateSks |
