@@ -291,6 +291,12 @@ export class NeedsOfActivityComponent {
       });
   }
 
+  getNeedDisplayName(need: RoadWorkNeedFeature): string {
+    const name = need.properties?.name ?? '';
+    const section = need.properties?.section ?? '';
+    return section ? `${name} – ${section}` : name;
+  }
+
   searchRoadWorkNeeds() {
     this.searchResultRoadWorkNeedFeatures =
       this.allRoadWorkNeedFeatures
@@ -300,8 +306,8 @@ export class NeedsOfActivityComponent {
             let roadWorkNeedNameToSeaarch: string = "";
             if (this.roadWorkNeedSearchControl.value)
               roadWorkNeedNameToSeaarch = this.roadWorkNeedSearchControl.value.trim().toLowerCase();
-            let roadWorkNeedName: string = roadWorkNeedFeature.properties.name.trim().toLowerCase();
-            let isNameEqual: boolean = roadWorkNeedName.includes(roadWorkNeedNameToSeaarch);
+            const roadWorkNeedName = this.getNeedDisplayName(roadWorkNeedFeature).trim().toLowerCase();
+            const isNameEqual = roadWorkNeedName.includes(roadWorkNeedNameToSeaarch);
             let isPrivate: boolean = roadWorkNeedFeature.properties.isPrivate;
             let isAlive: boolean = roadWorkNeedFeature.properties.status !== "coordinated" &&
               roadWorkNeedFeature.properties.status !== "suspended";

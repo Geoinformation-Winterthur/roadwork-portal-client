@@ -804,6 +804,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: 'Wunschtermin', group: 'Bedarf', color: '#78909c', symbol: 'diamond', keys: ['dateOptimum'] },
     { label: 'Bedarf bis', group: 'Bedarf', color: '#546e7a', symbol: 'triangle', keys: ['dateTo'] },
     { label: 'SKS (genehmigt)', group: 'Sitzungen', color: '#93e3ff', symbol: 'diamond', keys: ['dateSksReal'] },
+    { label: 'SKS (terminiert)', group: 'Sitzungen', color: '#5379ba', symbol: 'circle', keys: ['dateSksPlanned'] },
+    { label: 'SKS (historisch)', group: 'Sitzungen', color: '#a28e76', symbol: 'rect', keys: [] },
     { label: 'KAP', group: 'Sitzungen', color: '#999999', symbol: 'triangle', keys: ['dateKapReal'] },
     { label: 'Genehmigter Projektierungsauftrag GL', group: 'Sitzungen', color: '#93e3ff', symbol: 'triangle', keys: ['dateGlTbaReal'] },
     { label: 'OKS aktiv', group: 'Sitzungen', color: '#00cc00', flag: 'isOksActive', symbol: 'path://M0,-10 L9.51,-3.09 L5.88,8.09 L-5.88,8.09 L-9.51,-3.09 Z', keys: ['isOksActiveLastModified'] },
@@ -825,7 +827,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     { label: 'Baubeginn effektiv', group: 'Bauausführung', color: '#385723', symbol: 'pin', keys: ['dateStartOfConstructionReal'] },
     { label: 'Bauende geplant', group: 'Bauausführung', color: '#385723', symbol: 'circle', keys: ['endOfConstruction'] },
     { label: 'Bauende effektiv', group: 'Bauausführung', color: '#385723', symbol: 'diamond', keys: ['dateEndOfConstructionReal'] },
-    { label: 'Deckbelag Ende', group: 'Bauausführung', color: '#528731', symbol: 'triangle', keys: ['dateFinalPavementEnd'] },
+    { label: 'Deckbelag Start', group: 'Bauausführung', color: '#528731', symbol: 'circle', keys: ['dateFinalPavementStart'] },
+    { label: 'Deckbelag Ende', group: 'Bauausführung', color: '#528731', symbol: 'diamond', keys: ['dateFinalPavementEnd'] },
     { label: 'Abnahme / Garantie', group: 'Abschluss', color: '#c12e45', symbol: 'diamond', keys: ['dateGuarantee', 'dateAccept'] },
     { label: 'Projektkreditabrechnung', group: 'Abschluss', color: '#a9334b', symbol: 'rect', keys: ['dateProjectBudgetFinalized'] },
     { label: 'Aggloprogramm Termin', group: 'Abschluss', color: '#8359ba', symbol: 'pin', keys: ['aggloprogramDueDate'] }
@@ -833,9 +836,10 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Keep the requested milestone order independent of series rendering order.
   private readonly ganttEventOrder = [
-    'SKS (genehmigt)', 'Vorstudie', 'Planauflage (§13)', 'Planauflage (§16)',
+    'SKS (genehmigt)', 'SKS (terminiert)', 'SKS (historisch)', 'Vorstudie', 'Planauflage (§13)', 'Planauflage (§16)',
     'Projektfestsetzung', 'Ausführungskredit', 'OKS aktiv', 'Bauausführung',
     'Baubeginn effektiv', 'Bauende effektiv', 'Baubeginn geplant', 'Bauende geplant',
+    'Deckbelag Start', 'Deckbelag Ende',
     'Abnahme / Garantie', 'KAP', 'Genehmigter Projektierungsauftrag GL',
     'Aggloprogramm', 'Umsetzung durch Werk/Dritte'
   ];
@@ -855,14 +859,14 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
   ganttColorMode: 'period' | 'phase' | 'phases' = 'phases';
   ganttTimePreset: 'three' | 'five' | 'seven' | 'all' | 'custom' = 'five';
   private ganttStoredXZoom: { start: number; end: number } | null = null;
-  private readonly ganttSettingsKey = 'wikis.analyzes.gantt.v5';
+  private readonly ganttSettingsKey = 'wikis.analyzes.gantt.v6';
   private ganttLegendHidden = new Set<string>();
   ganttLegendExpanded = false;
   ganttSelected = new Set<string>([
     'Bauausführung', 'SKS (genehmigt)', 'KAP', 'Genehmigter Projektierungsauftrag GL', 'OKS aktiv',
     'Vorstudie', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
     'Planauflage (§13)', 'Planauflage (§16)', 'Projektfestsetzung', 'Ausführungskredit',
-    'Baubeginn effektiv', 'Bauende effektiv', 'Abnahme / Garantie'
+    'Baubeginn effektiv', 'Bauende effektiv', 'Deckbelag Start', 'Deckbelag Ende', 'Abnahme / Garantie'
   ]);
 
   ganttMilestonesInGroup(group: string): Array<{ label: string; group: string; color: string; symbol: string; keys: string[]; flag?: string; allDates?: boolean }> {
@@ -965,7 +969,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       'Bauausführung', 'SKS (genehmigt)', 'KAP', 'Genehmigter Projektierungsauftrag GL', 'OKS aktiv',
       'Vorstudie', 'Aggloprogramm', 'Umsetzung durch Werk/Dritte',
       'Planauflage (§13)', 'Planauflage (§16)', 'Projektfestsetzung', 'Ausführungskredit',
-      'Baubeginn effektiv', 'Bauende effektiv', 'Abnahme / Garantie'
+      'Baubeginn effektiv', 'Bauende effektiv', 'Deckbelag Start', 'Deckbelag Ende', 'Abnahme / Garantie'
     ]);
     this.ganttVisibleRows = 15;
     this.ganttColorMode = 'phases';
@@ -1064,10 +1068,11 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
     const dates = this.TIMELINE_DATE_FIELDS
       .map(def => ({ label: def.label, value: this.ganttTimestamp(props[def.key]) }))
       .filter(item => item.value > 0 && (item.label !== 'OKS aktiv' || props.isOksActive === true));
+    // Historical SKS dates are not proof of approval.
     for (const entry of props.sksHistory || []) {
       const value = this.ganttTimestamp(entry.date);
-      if (value > 0 && !dates.some(d => d.label === 'SKS genehmigt' && d.value === value)) {
-        dates.push({ label: 'SKS genehmigt', value });
+      if (value > 0 && !dates.some(d => d.label === 'SKS historisch' && d.value === value)) {
+        dates.push({ label: 'SKS historisch', value });
       }
     }
     if (!dates.length) { return null; }
@@ -1095,6 +1100,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
       date('dateParticipStart'), date('datePlanCircStart'), date('dateProjectApprovalStart'),
       date('dateConstructionBudgetApprovalStart'));
     const submissionStart = date('dateSubmissionStart');
+    // Construction dates define the execution period; pavement dates are separate milestones.
     const constructionStart = date('dateStartOfConstructionReal') || date('startOfConstruction');
     const constructionEnd = date('dateEndOfConstructionReal') || date('endOfConstruction');
     // GL approval closes Phase 1; calculated meetings and generic planning dates
@@ -1112,7 +1118,7 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           date('dateConstructionBudgetApprovalEnd')) },
       { phase: '4', label: 'Ausschreibungen', start: submissionStart, end: date('dateSubmissionEnd') },
       { phase: '5', label: 'Realisierung', start: constructionStart,
-        end: last(constructionEnd, date('dateFinalPavementEnd'), date('dateGuarantee'), date('dateProjectBudgetFinalized')) }
+        end: last(constructionEnd, date('dateGuarantee'), date('dateProjectBudgetFinalized')) }
     ];
     const known: Array<{ phase: string; label: string; start: number; end: number }> = [];
     for (let index = 0; index < phases.length; index++) {
@@ -1297,10 +1303,11 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
         const dates = def.keys.map((key, keyIndex) => ({ timestamp: this.ganttTimestamp(props[key]), keyIndex }))
           .filter(item => item.timestamp > 0);
         const points: Array<{ timestamp: number; keyIndex: number; sksNumber?: number }> = def.allDates ? dates : dates.slice(0, 1);
-        if (def.label === 'SKS (genehmigt)') {
+        // Keep historical meetings separate from actual SKS approval dates.
+        if (def.label === 'SKS (historisch)') {
           for (const entry of props.sksHistory || []) {
             const timestamp = this.ganttTimestamp(entry.date);
-            if (timestamp > 0 && !points.some(p => p.timestamp === timestamp)) {
+            if (timestamp > 0 && !points.some(p => p.timestamp === timestamp && p.sksNumber === Number(entry.number))) {
               points.push({ timestamp, keyIndex: 0, sksNumber: Number(entry.number) });
             }
           }
@@ -1448,7 +1455,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
           const start = this.getTimestampFromKeys(props, def.startKeys || []);
           const end = this.getTimestampFromKeys(props, def.endKeys || []);
           const fallback = this.toTimestamp(props.startOfConstruction);
-          const timestamp = def.key === 'oksActive' ? (isSet ? start : 0) : start || end || (isSet ? fallback : 0);
+          // SKS approval must never fall back to a construction date.
+          const timestamp = def.key === 'sksApproved' ? start : def.key === 'oksActive' ? (isSet ? start : 0) : start || end || (isSet ? fallback : 0);
           if (!timestamp) {
             return null;
           }
@@ -1510,7 +1518,8 @@ export class AnalyzesComponent implements OnInit, AfterViewInit, OnDestroy {
             return `${this.formatDate(start)} – ${this.formatDate(end)}`;
           }
 
-          const timestamp = flag.key === 'oksActive' ? (isSet ? start : 0) : start || end || fallback;
+          // SKS approval is only dated when its actual approval date is present.
+          const timestamp = flag.key === 'sksApproved' ? start : flag.key === 'oksActive' ? (isSet ? start : 0) : start || end || fallback;
           return timestamp ? this.formatDate(timestamp) : '';
         })
       ];

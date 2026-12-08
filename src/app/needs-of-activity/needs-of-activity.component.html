@@ -21,7 +21,7 @@
                                         : '/needs',
                                     assignedRoadWorkNeed.properties.uuid
                                 ]">
-                            {{ assignedRoadWorkNeed.properties.name }}
+                            {{ assignedRoadWorkNeed.properties.name }}{{ assignedRoadWorkNeed.properties.section ? ' – ' + assignedRoadWorkNeed.properties.section : '' }}
                         </a>
                     </td>
                 </ng-container>
@@ -109,7 +109,7 @@
                 style="width: 100%">
 
                 <ng-container matColumnDef="name">
-                    <th mat-header-cell *matHeaderCellDef> Bezeichnung </th>
+                    <th mat-header-cell *matHeaderCellDef> Titel & Abschnitt </th>
                     <td mat-cell *matCellDef="let nonAssignedRoadWorkNeed"> 
                         <a [routerLink]="[
                                     nonAssignedRoadWorkNeed.properties.isMinorWork
@@ -117,7 +117,7 @@
                                         : '/needs',
                                     nonAssignedRoadWorkNeed.properties.uuid
                                 ]">
-                            {{ nonAssignedRoadWorkNeed.properties.name }}
+                            {{ nonAssignedRoadWorkNeed.properties.name }}{{ nonAssignedRoadWorkNeed.properties.section ? ' – ' + nonAssignedRoadWorkNeed.properties.section : '' }}
                         </a>
                     </td>
                 </ng-container>
@@ -196,9 +196,12 @@
                 style="width: 100%">
 
                 <ng-container matColumnDef="name">
-                    <th mat-header-cell *matHeaderCellDef> Bezeichnung </th>
-                    <td mat-cell *matCellDef="let registeredRoadWorkNeed"> <a
-                            routerLink="/needs/{{registeredRoadWorkNeed.properties.uuid}}">{{registeredRoadWorkNeed.properties.name}}</a>
+                    <th mat-header-cell *matHeaderCellDef> Titel & Abschnitt </th>
+                    <td mat-cell *matCellDef="let registeredRoadWorkNeed">
+                        <a [routerLink]="[
+                                registeredRoadWorkNeed.properties.isMinorWork ? '/needs-minor' : '/needs',
+                                registeredRoadWorkNeed.properties.uuid
+                            ]">{{ registeredRoadWorkNeed.properties.name }}{{ registeredRoadWorkNeed.properties.section ? ' – ' + registeredRoadWorkNeed.properties.section : '' }}</a>
                     </td>
                 </ng-container>
 
@@ -268,8 +271,8 @@
                                             [formControl]="roadWorkNeedSearchControl" [matAutocomplete]="auto">
                                         <mat-autocomplete autoActiveFirstOption #auto="matAutocomplete">
                                             <mat-option *ngFor="let allRoadWorkNeedFeature of allRoadWorkNeedFeatures"
-                                                [value]="allRoadWorkNeedFeature.properties.name">
-                                                {{allRoadWorkNeedFeature.properties.name}}
+                                                [value]="getNeedDisplayName(allRoadWorkNeedFeature)">
+                                                {{ getNeedDisplayName(allRoadWorkNeedFeature) }}
                                             </mat-option>
                                         </mat-autocomplete>
                                     </mat-form-field><br>
@@ -297,9 +300,13 @@
                 style="width: 100%">
 
                 <ng-container matColumnDef="name">
-                    <th mat-header-cell *matHeaderCellDef> Bezeichnung </th>
-                    <td mat-cell *matCellDef="let roadWorkNeed"> <a
-                            href="need/{{roadWorkNeed.properties.uuid}}">{{roadWorkNeed.properties.name}}</a> </td>
+                    <th mat-header-cell *matHeaderCellDef> Titel & Abschnitt </th>
+                    <td mat-cell *matCellDef="let roadWorkNeed">
+                        <a [routerLink]="[
+                                roadWorkNeed.properties.isMinorWork ? '/needs-minor' : '/needs',
+                                roadWorkNeed.properties.uuid
+                            ]">{{ roadWorkNeed.properties.name }}{{ roadWorkNeed.properties.section ? ' – ' + roadWorkNeed.properties.section : '' }}</a>
+                    </td>
                 </ng-container>
 
                 <ng-container matColumnDef="orderer">

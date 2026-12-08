@@ -11,7 +11,7 @@
  * - Uses Swiss projected CRS EPSG:2056 (LV95); proj4 definition registered at runtime.
  * - Screenshot capture stores a PNG data URL (via html2canvas) in StorageService.
  */
-import { Component, Input, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import Map from 'ol/Map';
 import Feature from 'ol/Feature';
 import { Geometry, Point, Polygon } from 'ol/geom';
@@ -57,7 +57,7 @@ import { BaseLayerName, BaseLayers, MapBaseLayerService } from 'src/services/map
   templateUrl: './edit-activity-map.component.html',
   styleUrls: ['./edit-activity-map.component.css']
 })
-export class EditActivityMapComponent implements OnInit {
+export class EditActivityMapComponent implements OnInit, OnChanges {
 
   /** Host element reference for the OL map (target div). */
   @ViewChild('edit_activity_map', { static: true }) edit_activity_map!: ElementRef;
@@ -71,6 +71,10 @@ export class EditActivityMapComponent implements OnInit {
   /** Optional filter/year context for needs reloading. */
   chosenYear?: number;
   showAllRequirements = false;
+  private mapInitialized = false;
+  private referenceActivityLayer?: VectorLayer<VectorSource>;
+  private referenceActivitiesRequestId = 0;
+  referenceActivitySource: VectorSource = new VectorSource();
   private needsRequestId = 0;
 
   /** UI flags indicating current editing mode. */
@@ -140,6 +144,25 @@ export class EditActivityMapComponent implements OnInit {
   /** Add responsive resize handler; map is set up in ngAfterViewInit. */
   ngOnInit() {
     addEventListener("resize", this.resizeMap);
+  }
+
+  /** Keep references limited to creation and explicit geometry-copy mode. */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['roadWorkActivityFeat'] && this.mapInitialized) {
+      this.updateReferenceVisibility();
+      this._reloadRoadworkNeeds(true);
+      this._reloadReferenceActivities();
+    }
+  }
+
+  private updateReferenceVisibility(): void {
+    const showReferences = !this.roadWorkActivityFeat?.properties?.uuid || this.isInCopyExistingMode;
+    this.showAllRequirements = showReferences;
+    this.referenceActivityLayer?.setVisible(showReferences);
+    if (!showReferences) {
+      ++this.referenceActivitiesRequestId;
+      this.referenceActivitySource.clear();
+    }
   }
 
   /**
@@ -223,6 +246,16 @@ export class EditActivityMapComponent implements OnInit {
       return [roadWorkNeedLayerStyle];
     }
 
+    // Reference perimeters remain separate from the editable current activity.
+    this.referenceActivitySource = new VectorSource({ wrapX: false });
+    this.referenceActivityLayer = new VectorLayer({
+      source: this.referenceActivitySource,
+      style: new Style({
+        fill: new Fill({ color: 'rgba(140, 35, 205, 0.05)' }),
+        stroke: new Stroke({ color: 'rgba(140, 35, 205, 0.85)', width: 2 })
+      })
+    });
+
     this.roadWorkNeedSource = new VectorSource({ wrapX: false });
     this.roadWorkNeedLayer = new VectorLayer({
       source: this.roadWorkNeedSource,
@@ -300,6 +333,7 @@ export class EditActivityMapComponent implements OnInit {
       target: 'edit_activity_map',
       layers: [
          ...this.mapBaseLayerService.asArray(this.baseLayers),
+        this.referenceActivityLayer,
         this.roadWorkNeedLayer,
         roadWorkActivityLayer,
         userDrawLayer,
@@ -339,7 +373,10 @@ export class EditActivityMapComponent implements OnInit {
     this.userDrawSource.on('addfeature', this.addFeatureFinished);
 
     /** Initial load of needs and activity geometry onto the map. */
+    this.mapInitialized = true;
+    this.updateReferenceVisibility();
     this._reloadRoadworkNeeds(true);
+    this._reloadReferenceActivities();
   }
 
   /**
@@ -483,6 +520,8 @@ export class EditActivityMapComponent implements OnInit {
 
     if (this.isInCopyExistingMode) {
       this.isInCopyExistingMode = false;
+      this.updateReferenceVisibility();
+      this._reloadRoadworkNeeds(false);
       if (this.copySelect) {
         this.map.removeInteraction(this.copySelect);
         this.copySelect = undefined;
@@ -510,12 +549,20 @@ export class EditActivityMapComponent implements OnInit {
    */
   copyExisting() {
     this.isInCopyExistingMode = true;
+    this.updateReferenceVisibility();
+    this._reloadRoadworkNeeds(false);
+    this._reloadReferenceActivities();
     this.userDrawSource.clear();   // eventuell alte Skizze entfernen
 
-    // Select-Interaction nur auf Need-Layer
+    // Allow selecting polygons from either reference layer.
+    const referenceLayer = this.map.getLayers().getArray().find(
+      (layer): layer is VectorLayer<VectorSource> =>
+        layer instanceof VectorLayer &&
+        layer.getSource() === this.referenceActivitySource
+    );
     this.copySelect = new Select({
-      layers: [this.roadWorkNeedLayer],
-      hitTolerance: 5   // etwas Fehlertoleranz
+      layers: referenceLayer ? [this.roadWorkNeedLayer, referenceLayer] : [this.roadWorkNeedLayer],
+      hitTolerance: 5
     });
     this.map.addInteraction(this.copySelect);
 
@@ -586,7 +633,7 @@ export class EditActivityMapComponent implements OnInit {
       ? this.roadWorkNeedService.getRoadWorkNeeds({ ids: linkedIds })
       : of([] as RoadWorkNeedFeature[]);
     const requirements$ = this.showAllRequirements
-      ? this.roadWorkNeedService.getRoadWorkNeeds({ status: ['requirement'] })
+      ? this.roadWorkNeedService.getRoadWorkNeeds()
       : of([] as RoadWorkNeedFeature[]);
 
     forkJoin([linked$, requirements$]).subscribe({
@@ -609,6 +656,35 @@ export class EditActivityMapComponent implements OnInit {
     this._reloadRoadworkNeeds(false);
   }
 
+  /** Load existing Bauvorhaben as read-only reference polygons. */
+  private _reloadReferenceActivities(): void {
+    if (this.roadWorkActivityFeat?.properties?.uuid && !this.isInCopyExistingMode) {
+      ++this.referenceActivitiesRequestId;
+      this.referenceActivitySource.clear();
+      return;
+    }
+    const requestId = ++this.referenceActivitiesRequestId;
+    this.roadWorkActivityService.getRoadWorkActivities({ summary: true }).subscribe({
+      next: (activities) => {
+        if (requestId !== this.referenceActivitiesRequestId) return;
+        this.referenceActivitySource.clear();
+        for (const activity of activities) {
+          if (!activity.geometry?.coordinates || activity.geometry.coordinates.length < 4) continue;
+          if (activity.properties.uuid === this.roadWorkActivityFeat?.properties?.uuid) continue;
+          const polygon = RoadworkPolygon.convertToOlPoly(activity.geometry);
+          if (!polygon.getCoordinates()[0].every(coordinate =>
+            Number.isFinite(coordinate[0]) && Number.isFinite(coordinate[1]))) continue;
+          const feature = new Feature({ geometry: polygon });
+          feature.set('referenceKind', 'activity');
+          feature.set('referenceUuid', activity.properties.uuid);
+          this.referenceActivitySource.addFeature(feature);
+        }
+        this.referenceActivitySource.changed();
+      },
+      error: (error) => console.error('Could not load reference Bauvorhaben', error)
+    });
+  }
+
   /**
    * Render needs and the current activity on their respective vector sources.
    * Optionally fit the view to the activity polygon extent.
@@ -629,6 +705,8 @@ export class EditActivityMapComponent implements OnInit {
       });
 
       needFeature.set("status", roadWorkNeedFeature.properties.status);
+      needFeature.set('referenceKind', 'need');
+      needFeature.set('referenceUuid', roadWorkNeedFeature.properties.uuid);
 
       this.roadWorkNeedSource.addFeature(needFeature);
     }
