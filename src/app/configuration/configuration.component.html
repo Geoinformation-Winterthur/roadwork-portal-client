@@ -35,29 +35,29 @@
                         <div style="display:flex;flex-direction:column;">
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 1</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesKap[0]" [formControl]="dateKap1Control"
-                                    [matDatepicker]="dateKap1" (dateChange)="update()">
+                                <input matInput [formControl]="dateKap1Control"
+                                    [matDatepicker]="dateKap1" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateKap1></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateKap1"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 2</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesKap[1]" [formControl]="dateKap2Control"
-                                    [matDatepicker]="dateKap2" (dateChange)="update()">
+                                <input matInput [formControl]="dateKap2Control"
+                                    [matDatepicker]="dateKap2" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateKap2></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateKap2"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 3</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesKap[2]" [formControl]="dateKap3Control"
-                                    [matDatepicker]="dateKap3" (dateChange)="update()">
+                                <input matInput [formControl]="dateKap3Control"
+                                    [matDatepicker]="dateKap3" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateKap3></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateKap3"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 4</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesKap[3]" [formControl]="dateKap4Control"
-                                    [matDatepicker]="dateKap4" (dateChange)="update()">
+                                <input matInput [formControl]="dateKap4Control"
+                                    [matDatepicker]="dateKap4" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateKap4></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateKap4"></mat-datepicker-toggle>
                             </mat-form-field>
@@ -72,84 +72,84 @@
                         <div style="display:flex;flex-direction:column;">
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 1</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[0]" [formControl]="dateOks1Control"
-                                    [matDatepicker]="dateOks1" (dateChange)="update()">
+                                <input matInput [formControl]="dateOks1Control"
+                                    [matDatepicker]="dateOks1" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks1></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks1"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 2</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[1]" [formControl]="dateOks2Control"
-                                    [matDatepicker]="dateOks2" (dateChange)="update()">
+                                <input matInput [formControl]="dateOks2Control"
+                                    [matDatepicker]="dateOks2" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks2></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks2"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 3</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[2]" [formControl]="dateOks3Control"
-                                    [matDatepicker]="dateOks3" (dateChange)="update()">
+                                <input matInput [formControl]="dateOks3Control"
+                                    [matDatepicker]="dateOks3" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks3></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks3"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 4</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[3]" [formControl]="dateOks4Control"
-                                    [matDatepicker]="dateOks4" (dateChange)="update()">
+                                <input matInput [formControl]="dateOks4Control"
+                                    [matDatepicker]="dateOks4" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks4></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks4"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 5</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[4]" [formControl]="dateOks5Control"
-                                    [matDatepicker]="dateOks5" (dateChange)="update()">
+                                <input matInput [formControl]="dateOks5Control"
+                                    [matDatepicker]="dateOks5" (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks5></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks5"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 6</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[5]"
+                                <input matInput
                                 [formControl]="dateOks6Control" [matDatepicker]="dateOks6"
-                                (dateChange)="update()">
+                                (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks6></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks6"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 7</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[6]"
+                                <input matInput
                                 [formControl]="dateOks7Control" [matDatepicker]="dateOks7"
-                                (dateChange)="update()">
+                                (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks7></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks7"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 8</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[7]"
+                                <input matInput
                                 [formControl]="dateOks8Control" [matDatepicker]="dateOks8"
-                                (dateChange)="update()">
+                                (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks8></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks8"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 9</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[8]"
+                                <input matInput
                                 [formControl]="dateOks9Control" [matDatepicker]="dateOks9"
-                                (dateChange)="update()">
+                                (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks9></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks9"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 10</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[9]"
+                                <input matInput
                                 [formControl]="dateOks10Control" [matDatepicker]="dateOks10"
-                                (dateChange)="update()">
+                                (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks10></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks10"></mat-datepicker-toggle>
                             </mat-form-field>
                             <mat-form-field style="margin:10px;">
                                 <mat-label>Termin 11</mat-label>
-                                <input matInput [ngModel]="configurationData.plannedDatesOks[10]"
+                                <input matInput
                                 [formControl]="dateOks11Control" [matDatepicker]="dateOks11"
-                                (dateChange)="update()">
+                                (dateChange)="onDateChanged()">
                                 <mat-datepicker #dateOks11></mat-datepicker>
                                 <mat-datepicker-toggle matSuffix [for]="dateOks11"></mat-datepicker-toggle>
                             </mat-form-field>
@@ -157,6 +157,22 @@
                     </mat-card-content>
                 </mat-card>
             </div>
+            <div style="margin: 1em 40px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                <button mat-raised-button color="primary" (click)="saveDateChanges()"
+                    [disabled]="!datesLoaded || !datesChanged || datesSaving">
+                    Änderungen speichern
+                </button>
+                <button mat-button (click)="discardDateChanges()"
+                    [disabled]="!datesChanged || datesSaving">
+                    Verwerfen
+                </button>
+                <span *ngIf="datesChanged" style="font-size: 13px;">Ungespeicherte Terminänderungen</span>
+                <span *ngIf="datesSaving" style="font-size: 13px;">Speichern...</span>
+            </div>
+            <p style="margin: 0 40px 24px; font-size: 13px; color: #666;">
+                Die Terminauswahl wird erst mit «Änderungen speichern» übernommen.
+                Bereits bestehende Termine können hier aus Sicherheitsgründen nicht verschoben oder gelöscht werden.
+            </p>
         </mat-tab>
     </mat-tab-group>
 </div>

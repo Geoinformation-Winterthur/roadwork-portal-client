@@ -1368,6 +1368,23 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
     else if (this.roadWorkActivityFeature?.properties.isEditingAllowed) this.dateSksPlannedControl.enable({ emitEvent: false });
   }
 
+  // Match date-only values regardless of whether the API returned a string or a Date object.
+  compareSksPlannedDates = (left: Date | string | null, right: Date | string | null): boolean => {
+    if (left == null || right == null) return left == null && right == null;
+    const normalize = (date: Date | string): string => {
+      if (typeof date === 'string') return date.substring(0, 10);
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    };
+    return normalize(left) === normalize(right);
+  };
+
+  hasHistoricSksPlannedDate(): boolean {
+    const activity = this.roadWorkActivityFeature?.properties;
+    if (!activity?.dateSksPlanned || !activity?.sksNo) return false;
+    return !(this.configurationData?.plannedDatesSks || []).some(date =>
+      this.compareSksPlannedDates(activity.dateSksPlanned ?? null, date));
+  }
+
   onSksPlannedChanged(selectedDate: Date) {
     if (this.roadWorkActivityFeature?.properties) {
       if (this.roadWorkActivityFeature.properties.isMinorWork === true) {

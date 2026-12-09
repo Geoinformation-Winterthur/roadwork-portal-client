@@ -7,9 +7,9 @@
  * Component for viewing and updating application-wide configuration dates.
  * Values are edited via Angular FormControls and persisted through AppConfigService.
  *
- * Notes: 
- * - `updateCurrentDates()` rebuilds the planned date arrays from the form controls,
- *   converting truthy control values to `Date` instances.
+ * Notes:
+ * - Date fields are drafts and require an explicit save action.
+ * - Existing KAP/OKS dates cannot be rescheduled by the append-only API.
  */
 import { Component, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
@@ -55,6 +55,24 @@ export class ConfigurationComponent implements OnInit {
   dateOks10Control: FormControl = new FormControl();
   dateOks11Control: FormControl = new FormControl();
 
+  datesSaving = false;
+  datesLoaded = false;
+  datesChanged = false;
+
+  private savedKapDates: (Date | null)[] = [];
+  private savedOksDates: (Date | null)[] = [];
+
+  private get kapControls(): FormControl[] {
+    return [this.dateKap1Control, this.dateKap2Control, this.dateKap3Control, this.dateKap4Control];
+  }
+
+  private get oksControls(): FormControl[] {
+    return [this.dateOks1Control, this.dateOks2Control, this.dateOks3Control,
+      this.dateOks4Control, this.dateOks5Control, this.dateOks6Control,
+      this.dateOks7Control, this.dateOks8Control, this.dateOks9Control,
+      this.dateOks10Control, this.dateOks11Control];
+  }
+
   private appConfigService: AppConfigService;
   private snackBar: MatSnackBar;
 
@@ -82,6 +100,7 @@ export class ConfigurationComponent implements OnInit {
           } else {
             // Bind the fetched configuration to the view model.
             this.configurationData = configData;
+            this.setSavedDates(configData);
           }
         }
       },
@@ -92,15 +111,12 @@ export class ConfigurationComponent implements OnInit {
   }
 
   /**
-   * Sends an update with the current form control values.
-   * Steps:
-   * 1) Rebuild the `plannedDates*` arrays from the form controls.
-   * 2) Call the service to persist; show any server message in a snackbar.
+   * Saves general configuration values without persisting date drafts.
    */
   update() {
     if (this.configurationData) {
-      this.updateCurrentDates();
-      this.appConfigService.updateConfigurationData(this.configurationData)
+      const configToSave = this.configurationPayload(false);
+      this.appConfigService.updateConfigurationData(configToSave)
         .subscribe({
           next: (configData) => {
             // Expand possible code-based error messages before display.
@@ -111,52 +127,120 @@ export class ConfigurationComponent implements OnInit {
               });
             } else {
               // Replace local model with the saved version from the backend.
-              this.configurationData = configData;
+              this.configurationData.minAreaSize = configData.minAreaSize;
+              this.configurationData.maxAreaSize = configData.maxAreaSize;
             }
           },
           error: (error) => {
-            // Intentionally silent; consider adding user feedback if needed.
+            this.snackBar.open('Konfiguration konnte nicht gespeichert werden.', '', { duration: 6000 });
           }
         });
     }
   }
 
-  /**
-   * Collects values from the date controls and writes them into
-   * `configurationData.plannedDatesSks/Kap/Oks` as arrays of `Date`.
-   * Only truthy control values are included.
-   */
-  private updateCurrentDates(){
-    // Set null to not delete any existing entry ([] deletes any with planneddate >= NOW)
-    this.configurationData.plannedDatesSks = null;
-    this.configurationData.plannedDatesKms = null;
-    
-    /*this.configurationData.plannedDatesSks = [];
-    if(this.dateSks1Control.value) this.configurationData.plannedDatesSks.push(new Date(this.dateSks1Control.value));
-    if(this.dateSks2Control.value) this.configurationData.plannedDatesSks.push(new Date(this.dateSks2Control.value));
-    if(this.dateSks3Control.value) this.configurationData.plannedDatesSks.push(new Date(this.dateSks3Control.value));
-    if(this.dateSks4Control.value) this.configurationData.plannedDatesSks.push(new Date(this.dateSks4Control.value));
-    if(this.dateSks5Control.value) this.configurationData.plannedDatesSks.push(new Date(this.dateSks5Control.value));
-    if(this.dateSks6Control.value) this.configurationData.plannedDatesSks.push(new Date(this.dateSks6Control.value));*/
-
-    this.configurationData.plannedDatesKap = [];
-    if(this.dateKap1Control.value) this.configurationData.plannedDatesKap.push(new Date(this.dateKap1Control.value));
-    if(this.dateKap2Control.value) this.configurationData.plannedDatesKap.push(new Date(this.dateKap2Control.value));
-    if(this.dateKap3Control.value) this.configurationData.plannedDatesKap.push(new Date(this.dateKap3Control.value));
-    if(this.dateKap4Control.value) this.configurationData.plannedDatesKap.push(new Date(this.dateKap4Control.value));
-
-    this.configurationData.plannedDatesOks = [];
-    if(this.dateOks1Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks1Control.value));
-    if(this.dateOks2Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks2Control.value));
-    if(this.dateOks3Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks3Control.value));
-    if(this.dateOks4Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks4Control.value));
-    if(this.dateOks5Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks5Control.value));
-    if(this.dateOks6Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks6Control.value));
-    if(this.dateOks7Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks7Control.value));
-    if(this.dateOks8Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks8Control.value));
-    if(this.dateOks9Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks9Control.value));
-    if(this.dateOks10Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks10Control.value));
-    if(this.dateOks11Control.value) this.configurationData.plannedDatesOks.push(new Date(this.dateOks11Control.value));
+  private copyDates(dates: Date[] | null | undefined, limit: number): (Date | null)[] {
+    const result: (Date | null)[] = [];
+    for (let i = 0; i < limit; i++) {
+      const date = dates && dates[i] ? new Date(dates[i]) : null;
+      result.push(date && !isNaN(date.getTime()) ? date : null);
+    }
+    return result;
   }
 
+  private setSavedDates(configData: ConfigurationData): void {
+    this.savedKapDates = this.copyDates(configData.plannedDatesKap, this.kapControls.length);
+    this.savedOksDates = this.copyDates(configData.plannedDatesOks, this.oksControls.length);
+    this.restoreDateControls();
+    this.datesLoaded = true;
+  }
+
+  private restoreDateControls(): void {
+    this.kapControls.forEach((control, index) => control.setValue(this.savedKapDates[index], { emitEvent: false }));
+    this.oksControls.forEach((control, index) => control.setValue(this.savedOksDates[index], { emitEvent: false }));
+    this.datesChanged = false;
+  }
+
+  private dateKey(value: any): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return 'INVALID';
+    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  }
+
+  onDateChanged(): void {
+    this.datesChanged = this.kapControls.some((control, index) =>
+      this.dateKey(control.value) !== this.dateKey(this.savedKapDates[index])) ||
+      this.oksControls.some((control, index) =>
+        this.dateKey(control.value) !== this.dateKey(this.savedOksDates[index]));
+  }
+
+  discardDateChanges(): void {
+    if (!this.datesSaving) this.restoreDateControls();
+  }
+
+  private configurationPayload(includeDates: boolean): ConfigurationData {
+    const payload: ConfigurationData = { ...this.configurationData };
+    payload.plannedDatesSks = null;
+    payload.plannedDatesKms = null;
+    // Preserve any loaded dates beyond the number of visible calendar fields.
+    payload.plannedDatesKap = includeDates
+      ? [...this.kapControls.filter(c => !!c.value).map(c => new Date(c.value)),
+         ...(this.configurationData.plannedDatesKap || []).slice(this.kapControls.length)]
+      : null as any;
+    payload.plannedDatesOks = includeDates
+      ? [...this.oksControls.filter(c => !!c.value).map(c => new Date(c.value)),
+         ...(this.configurationData.plannedDatesOks || []).slice(this.oksControls.length)]
+      : null as any;
+    return payload;
+  }
+
+  saveDateChanges(): void {
+    if (!this.datesLoaded || !this.datesChanged || this.datesSaving) return;
+    const controls = [...this.kapControls, ...this.oksControls];
+    if (controls.some(control => control.invalid || this.dateKey(control.value) === 'INVALID')) {
+      this.snackBar.open('Bitte gültige Termine eingeben.', '', { duration: 6000 });
+      return;
+    }
+    // Prevent an old date being silently retained while a replacement is inserted.
+    const existingDateChanged = this.kapControls.some((control, index) =>
+      this.savedKapDates[index] !== null &&
+      this.dateKey(control.value) !== this.dateKey(this.savedKapDates[index])) ||
+      this.oksControls.some((control, index) =>
+        this.savedOksDates[index] !== null &&
+        this.dateKey(control.value) !== this.dateKey(this.savedOksDates[index]));
+    if (existingDateChanged) {
+      this.snackBar.open('Bestehende KAP/OKS-Termine können hier nicht verschoben oder gelöscht werden. Änderungen verwerfen oder neue Termine in leeren Feldern ergänzen.', 'OK', { duration: 10000 });
+      return;
+    }
+    const payload = this.configurationPayload(true);
+    this.datesSaving = true;
+    this.appConfigService.updateConfigurationData(payload).subscribe({
+      next: (response) => {
+        this.datesSaving = false;
+        ErrorMessageEvaluation._evaluateErrorMessage(response);
+        if (response.errorMessage) {
+          this.snackBar.open(response.errorMessage, '', { duration: 7000 });
+          return;
+        }
+        // Reload the persisted dates instead of trusting the submitted draft.
+        this.appConfigService.getConfigurationData().subscribe({
+          next: (saved) => {
+            if (saved && !saved.errorMessage) {
+              this.configurationData = saved;
+              this.setSavedDates(saved);
+              this.snackBar.open('Termine gespeichert.', '', { duration: 4000 });
+            } else {
+              this.snackBar.open('Bitte Termine neu laden und prüfen.', '', { duration: 7000 });
+            }
+          },
+          error: () => this.snackBar.open('Bitte Termine neu laden und prüfen.', '', { duration: 7000 })
+        });
+      },
+      error: (error) => {
+        this.datesSaving = false;
+        const message = error?.error?.detail || 'Termine konnten nicht gespeichert werden. Bestehende Termine dürfen nicht ersetzt werden.';
+        this.snackBar.open(message, 'OK', { duration: 10000 });
+      }
+    });
+  }
 }

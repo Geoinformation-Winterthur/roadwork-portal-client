@@ -709,7 +709,14 @@
                                                             [(ngModel)]="roadWorkActivityFeature.properties.dateSksPlanned"
                                                             (selectionChange)="onSksPlannedChanged($event.value)"
                                                             [formControl]="dateSksPlannedControl"
+                                                            [compareWith]="compareSksPlannedDates"
                                                             [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed || repeatSks">                                                            
+                                                            <!-- Preserve the assigned historic SKS value without making it selectable for other activities. -->
+                                                            <mat-option *ngIf="hasHistoricSksPlannedDate()"
+                                                                [value]="roadWorkActivityFeature.properties.dateSksPlanned">
+                                                                {{ roadWorkActivityFeature.properties.dateSksPlanned | date:'dd.MM.yyyy' }}
+                                                                ({{ roadWorkActivityFeature.properties.sksNo || '—' }})
+                                                            </mat-option>
                                                             <mat-option
                                                                 *ngFor="let plannedDateSks of configurationData.plannedDatesSks; let i = index"
                                                                 [value]="plannedDateSks">
