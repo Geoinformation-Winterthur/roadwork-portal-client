@@ -139,7 +139,7 @@ export class RoadWorkActivityProperties {
 
     // Aggloprogramm (#617, 2026.4)
     partOfAggloprogram: boolean = false;
-    aggloprogramGeneration?: number;
+    aggloprogramGeneration?: string;
     aggloprogramMeasureNumber: string = "";
     aggloprogramLink: string = "";
     aggloprogramAreCode: string = "";

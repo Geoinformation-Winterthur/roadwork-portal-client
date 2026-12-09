@@ -424,7 +424,7 @@
                             <div class="form-fields-split-three">
                                 <mat-form-field>
                                     <mat-label>Generation/Prio</mat-label>
-                                    <input matInput type="number" min="0" max="999"
+                                    <input matInput type="text" maxlength="20"
                                         [(ngModel)]="roadWorkActivityFeature.properties.aggloprogramGeneration"
                                         [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed">
                                 </mat-form-field>

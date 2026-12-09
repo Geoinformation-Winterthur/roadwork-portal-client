@@ -599,8 +599,14 @@ export class ActivityAttributesComponent implements OnInit, AfterViewInit, OnDes
 
                         let successMassage: string = "Bauvorhaben wurde erfolgreich gespeichert";
                         if (publish) successMassage += " und publiziert";
+                        // Inform the user without blocking edits to imported activities without needs.
+                        const hasNoAssignedNeeds = !roadWorkActivityFeature.properties.isPrivate
+                          && this.needsOfActivityService.assignedRoadWorkNeeds.length === 0;
+                        if (hasNoAssignedNeeds) {
+                          successMassage += ". Hinweis: Diesem Bauvorhaben ist kein Bedarf zugewiesen.";
+                        }
                         this.snckBar.open(successMassage, "", {
-                          duration: 4000,
+                          duration: hasNoAssignedNeeds ? 6500 : 4000,
                         });
                       }
                     }
