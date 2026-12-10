@@ -156,8 +156,9 @@
                     </mat-tab>
                     
                     <!-- "Eigenschaften" must be visible for new activity, therefore no uuid check -->
-                    <mat-tab label="Eigenschaften" *ngIf="userService.getLocalUser().chosenRole == 'administrator' || 
-                            userService.getLocalUser().chosenRole == 'territorymanager'">
+                    <mat-tab label="Eigenschaften" *ngIf="userService.getLocalUser().chosenRole == 'administrator' ||
+                            userService.getLocalUser().chosenRole == 'territorymanager' ||
+                            userService.getLocalUser().chosenRole == 'orderer'">
                         <!-- Include module activity properties -->
                         <app-activity-properties #activityProperties
                             [roadWorkActivityFeature] = "roadWorkActivityFeature"

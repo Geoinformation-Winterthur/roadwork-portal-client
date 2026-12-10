@@ -77,7 +77,8 @@ export class RoadWorkActivityProperties {
     isTrafficRegulationRequired: boolean = false;
     dateStudyStart?: Date; // Modul Termine, Phase2: "Auftrag für Vorstudie erarbeiten"
     dateStudyEnd?: Date; // Modul Termine, Phase2: "Genehmigter Auftrag Vorstudie (GL)"
-    projectStudyApproved?: Date; // Modul Termine, Phase2: "Vorstudie erarbeiten"
+    projectStudyApproved?: Date; // Modul Termine, Phase2: "Vorstudie erarbeiten (Start)"
+    datePrestudyWorkEnd?: Date; // Modul Termine, Phase2: "Vorstudie erarbeiten (Ende)"
     studyApproved?: Date; // Modul Termine, Phase2: "Genehmigte Vorstudie (GL)"
     //isDesire: boolean = false; // removed in #650
     //dateDesireStart?: Date; // removed in #650

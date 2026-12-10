@@ -6,9 +6,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import Map from 'ol/Map';
 import Feature from 'ol/Feature';
 import { Polygon } from 'ol/geom';
-import Tile from 'ol/layer/Tile';
 import View from 'ol/View';
-import TileWMS from 'ol/source/TileWMS';
 import VectorSource from 'ol/source/Vector';
 import VectorLayer from 'ol/layer/Vector';
 import Style from 'ol/style/Style';
@@ -17,8 +15,10 @@ import Stroke from 'ol/style/Stroke';
 import Text from 'ol/style/Text';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { register } from 'ol/proj/proj4';
+import { transform } from 'ol/proj';
 import proj4 from 'proj4';
 import { ManagementAreaService } from 'src/services/management-area.service';
+import { MapBaseLayerService } from 'src/services/map-base-layer.service';
 import { FormControl } from '@angular/forms';
 import { User } from 'src/model/user';
 import { UserService } from 'src/services/user.service';
@@ -56,7 +56,8 @@ export class ManagementAreasComponent implements OnInit {
 
   public constructor(snackBar: MatSnackBar,
     managementAreaService: ManagementAreaService,
-    userService: UserService) {
+    userService: UserService,
+    private mapBaseLayerService: MapBaseLayerService) {
     this.managementAreaService = managementAreaService;
     this.userService = userService;
     this.snackBar = snackBar;
@@ -135,27 +136,17 @@ export class ManagementAreasComponent implements OnInit {
       style: managementAreasStyleFunc
     });
 
+    const baseLayers = this.mapBaseLayerService.createBaseLayers();
+
     this.map = new Map({
       target: 'management_areas_map',
       layers: [
-        new Tile({
-          source: new TileWMS({
-            url: 'http://wms.zh.ch/upwms',
-            params: { 'LAYERS': 'upwms', 'TILED': true },
-            serverType: 'geoserver',
-          })
-        }),
-        new Tile({
-          source: new TileWMS({
-            url: 'http://wms.zh.ch/OGDCMS3ZH',
-            params: { 'LAYERS': 'OGDCMS3ZH', 'TILED': true },
-            serverType: 'geoserver',
-          })
-        }),
+        baseLayers.stadtplan,
         loadLayer
       ],
       view: new View({
-        center: [974000.5, 6024000.72],
+        projection: 'EPSG:2056',
+        center: transform([974000.5, 6024000.72], 'EPSG:3857', 'EPSG:2056'),
         zoom: 13
       })
     });
@@ -177,7 +168,6 @@ export class ManagementAreasComponent implements OnInit {
             for (let featureJson of managementAreasCollection.features) {
               let generalObject: any = featureJson;
               let managementAreaPoly: Polygon = new Polygon(generalObject.geometry.coordinates);
-              managementAreaPoly.transform("EPSG:2056", 'EPSG:3857');
               let managementArea: Feature = new Feature({
                 geometry: managementAreaPoly
               });

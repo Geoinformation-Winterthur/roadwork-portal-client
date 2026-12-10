@@ -289,16 +289,28 @@
 
                     <div class ="form-fields-split-equal">
                         <mat-form-field>
-                            <mat-label>Vorstudie erarbeiten</mat-label>
+                            <mat-label>Vorstudie erarbeiten (Start)</mat-label>
                             <input matInput
                                 [(ngModel)]="roadWorkActivityFeature.properties.projectStudyApproved"
                                 [matDatepicker]="projectStudyApproved"
                                 [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed"
                                 (dateChange)="normalizeDate($event)"
-                                matTooltip="Vorstudie erarbeiten">
+                                matTooltip="Vorstudie erarbeiten (Start)">
                             <mat-datepicker #projectStudyApproved></mat-datepicker>
                             <mat-datepicker-toggle matSuffix
                                 [for]="projectStudyApproved"></mat-datepicker-toggle>
+                        </mat-form-field>
+                        <mat-form-field>
+                            <mat-label>Vorstudie erarbeiten (Ende)</mat-label>
+                            <input matInput
+                                [(ngModel)]="roadWorkActivityFeature.properties.datePrestudyWorkEnd"
+                                [matDatepicker]="datePrestudyWorkEnd"
+                                [disabled]="!roadWorkActivityFeature.properties.isEditingAllowed"
+                                (dateChange)="normalizeDate($event)"
+                                matTooltip="Vorstudie erarbeiten (Ende)">
+                            <mat-datepicker #datePrestudyWorkEnd></mat-datepicker>
+                            <mat-datepicker-toggle matSuffix
+                                [for]="datePrestudyWorkEnd"></mat-datepicker-toggle>
                         </mat-form-field>
                     </div>
 

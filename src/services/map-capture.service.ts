@@ -4,7 +4,6 @@ import View from 'ol/View';
 import { fromLonLat } from 'ol/proj';
 import BaseLayer from 'ol/layer/Base';
 import TileLayer from 'ol/layer/Tile';
-import OSM from 'ol/source/OSM';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import GeoJSON from 'ol/format/GeoJSON';
@@ -24,7 +23,6 @@ import type { Extent } from 'ol/extent';
 import proj4 from 'proj4';
 import { register as registerProj } from 'ol/proj/proj4';
 import TileWMS from 'ol/source/TileWMS';
-import Tile from 'ol/layer/Tile';
 
 proj4.defs(
   'EPSG:2056',
@@ -45,7 +43,7 @@ export class MapCaptureService {
   }
 
   /**
-   * Build a VectorLayer from EPSG:2056 **polygons** (each polygon is one ring) and transform to EPSG:3857.
+   * Build a VectorLayer from EPSG:2056 polygons in the map's native projection.
    * Returns both the layer and its extent (for fitting the view later).
    */
   private layerFrom2056Polygons(
@@ -66,7 +64,6 @@ export class MapCaptureService {
       ring2056 = this.ensureClosedRing(ring2056);
 
       const geom = new Polygon([ring2056]); // geometry in EPSG:2056
-      geom.transform('EPSG:2056', 'EPSG:3857'); // transform to view projection
 
       const feat = new Feature({ geometry: geom });
       features.push(feat);
@@ -125,24 +122,32 @@ export class MapCaptureService {
     container.style.pointerEvents = 'none';
     document.body.appendChild(container);
 
-    // Base layer (ensure CORS if you plan to export canvases)
-    const baseLayer = new TileLayer({ source: new OSM() });
-    const baseLayer2 = new Tile({
-          source: new TileWMS({
-            url: 'http://wms.zh.ch/upwms',
-            params: { 'LAYERS': 'upwms', 'TILED': true },
-            serverType: 'mapserver',
-             crossOrigin: 'anonymous'
-          })
-        });
-    const baseLayer3 = new Tile({
-          source: new TileWMS({
-            url: 'http://wms.zh.ch/OGDCMS3ZH',
-            params: { 'LAYERS': 'OGDCMS3ZH', 'TILED': true },
-            serverType: 'mapserver',
-            crossOrigin: 'anonymous'
-          })
-        });
+    // Use the same Winterthur background map as the application's perimeter editor.
+    const baseLayer = new TileLayer({
+      source: new TileWMS({
+        url: 'https://stadtplan.winterthur.ch/wms/Hintergrundkarte_LK_AV_Situationsplan',
+        params: {
+          LAYERS: [
+            'Landeskarte200',
+            'Landeskarte100',
+            'Landeskarte50',
+            'Landeskarte25',
+            'Wald',
+            'Gewaesser',
+            'AVSituationsplanZH_mask',
+            'ZH_AvSituationsplan_winterthur',
+          ].join(','),
+          VERSION: '1.1.1',
+          FORMAT: 'image/png',
+          TRANSPARENT: true,
+          STYLES: '',
+          DPI: 96,
+          TILED: true,
+        },
+        serverType: 'mapserver',
+        crossOrigin: 'anonymous',
+      }),
+    });
 
     // Optional vector layer from GeoJSON (assumed EPSG:4326 per GeoJSON spec)
     let geoJsonLayer: VectorLayer<any> | undefined;
@@ -152,7 +157,7 @@ export class MapCaptureService {
       const vectorSource = new VectorSource({
         features: new GeoJSON().readFeatures(featuresGeoJson, {
           dataProjection: 'EPSG:4326', // ✅ CRS of GeoJSON
-          featureProjection: 'EPSG:3857',
+          featureProjection: 'EPSG:2056',
         }),
       });
       geoJsonLayer = new VectorLayer({
@@ -197,12 +202,13 @@ export class MapCaptureService {
 
     // View configuration
     const view = new View({
-      center: fromLonLat(centerLonLat),
+      projection: 'EPSG:2056',
+      center: fromLonLat(centerLonLat, 'EPSG:2056'),
       zoom,
     });
 
     // Build layer list
-    const layers: BaseLayer[] = [baseLayer3];
+    const layers: BaseLayer[] = [baseLayer];
     if (geoJsonLayer) layers.push(geoJsonLayer);
     if (needsLayer) layers.push(needsLayer);
     if (activitiesLayer) layers.push(activitiesLayer);
@@ -247,7 +253,7 @@ export class MapCaptureService {
     // Compose image via html2canvas (captures stacked OL canvases)
     const canvas = await html2canvas(container, {
       scale: 2, // higher DPI export
-      useCORS: false, // set true only if tiles/fonts are CORS-enabled
+      useCORS: true, // Allow capture of CORS-enabled background tiles
     });
     const dataUrl = canvas.toDataURL('image/png');
 

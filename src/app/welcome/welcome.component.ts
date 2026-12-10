@@ -82,7 +82,7 @@ export class WelcomeComponent implements OnInit {
   private roadWorkNeedService: RoadWorkNeedService;
   private roadWorkActivityService: RoadWorkActivityService;
 
-  appVersion: string = '2026.28';
+  appVersion: string = '2026.30';
 
   involvedOrgs: Map<string, OrganisationalUnit>;
 
