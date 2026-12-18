@@ -1,10 +1,10 @@
 <div #reportContainer style="position: fixed; left: -9999px; top: 0; visibility: hidden;"></div>
 <div *ngIf="roadWorkActivityFeat?.properties?.isEditingAllowed">
-    <button *ngIf="!isInDrawNewMode && !isInModifyExistingMode" mat-button class="edit_geom_button" (click)="drawNew()"
+    <button *ngIf="!isInDrawNewMode && !isInModifyExistingMode && !isInCopyExistingMode" mat-button class="edit_geom_button" (click)="drawNew()"
         style="margin: 1em;background-color: rgb(236,236,234);">
         <mat-icon aria-label="Icon zeigt Stift mit Zeichenlinie">draw</mat-icon>&nbsp;FLÄCHE NEU ZEICHNEN
     </button>
-    <button *ngIf="!isInDrawNewMode && !isInModifyExistingMode" mat-button class="edit_geom_button"
+    <button *ngIf="!isInDrawNewMode && !isInModifyExistingMode && !isInCopyExistingMode" mat-button class="edit_geom_button"
         (click)="modifyExisting()" style="margin: 1em;background-color: rgb(236,236,234);">
         <mat-icon aria-label="Icon zeigt Pfeile im Kreis">flip_camera_android</mat-icon>&nbsp;FLÄCHE ÄNDERN
     </button>
@@ -47,5 +47,19 @@
             </mat-option>
         </mat-autocomplete>
     </mat-form-field>
+</div>
+<div *ngIf="isInCopyExistingMode && roadWorkActivityFeat?.properties?.isEditingAllowed" class="copy-candidates">
+    <p aria-live="polite" *ngIf="copyCandidates.length === 0">
+        Klicken Sie auf die Karte, um die Perimeter an dieser Stelle anzuzeigen.
+    </p>
+    <ng-container *ngIf="copyCandidates.length > 0">
+        <p aria-live="polite">{{copyCandidates.length}} Perimeter gefunden. Wählen Sie den zu übernehmenden Perimeter:</p>
+        <div class="copy-candidates-list">
+            <button type="button" mat-stroked-button *ngFor="let candidate of copyCandidates"
+                (click)="copyCandidate(candidate)">
+                {{candidate.get('referenceLabel')}} ({{copyCandidateArea(candidate) | number:'1.0-0'}} m²)
+            </button>
+        </div>
+    </ng-container>
 </div>
 <div id="edit_activity_map" class="edit-activity-map"></div>

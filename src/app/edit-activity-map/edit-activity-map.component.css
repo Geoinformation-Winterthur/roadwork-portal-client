@@ -5,3 +5,25 @@
 button.active {
   font-weight: bold;
 }
+
+.copy-candidates {
+    padding: 0.5em 1em;
+}
+
+.copy-candidates p {
+    margin: 0 0 0.5em;
+}
+
+.copy-candidates-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    max-height: 10em;
+    overflow-y: auto;
+}
+
+.copy-candidates-list button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+}

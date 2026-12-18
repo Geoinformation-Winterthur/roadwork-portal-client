@@ -17,8 +17,8 @@ import Feature from 'ol/Feature';
 import { Geometry, Point, Polygon } from 'ol/geom';
 import Tile from 'ol/layer/Tile';
 import View from 'ol/View';
-import Select from 'ol/interaction/Select';
-import { SelectEvent } from 'ol/interaction/Select';
+import { EventsKey } from 'ol/events';
+import { unByKey } from 'ol/Observable';
 import TileWMS from 'ol/source/TileWMS';
 import XYZ from 'ol/source/XYZ';
 import VectorSource from 'ol/source/Vector';
@@ -95,9 +95,10 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
   addresses: Address[] = [];
   addressSearchString: string = "";
 
-  /** Copy-from-existing-need mode and its Select interaction. */
+  /** Geometry-copy mode and all selectable perimeters at the last map click. */
   isInCopyExistingMode = false;
-  copySelect?: Select;
+  copyCandidates: Feature<Polygon>[] = [];
+  private copyClickKey?: EventsKey;
 
   /** Layers & sources: needs layer, user-draw/edit layers, activity layer. */
   roadWorkNeedLayer!: VectorLayer<VectorSource<Geometry>>;
@@ -192,6 +193,7 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
   ngOnDestroy() {
     removeEventListener("resize", this.resizeMap);
     removeEventListener("addfeature", this.addFeatureFinished);
+    this.clearCopySelection();
     // this.map.destroy();
   }
 
@@ -522,10 +524,7 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
       this.isInCopyExistingMode = false;
       this.updateReferenceVisibility();
       this._reloadRoadworkNeeds(false);
-      if (this.copySelect) {
-        this.map.removeInteraction(this.copySelect);
-        this.copySelect = undefined;
-      }
+      this.clearCopySelection();
     }
 
     if (status == "save")
@@ -541,52 +540,59 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
     this.userModifyVerticesSource.clear();
   }
 
-  /**
-   * Copy geometry from an existing need:
-   * - Enables a Select interaction restricted to the needs layer.
-   * - On first selection, clones the polygon, puts it into the draft layer,
-   *   writes it into the current activity, and immediately saves.
-   */
+  /** Enable geometry copy from any visible need or reference activity. */
   copyExisting() {
+    if (this.isInCopyExistingMode) return;
     this.isInCopyExistingMode = true;
+    this.copyCandidates = [];
     this.updateReferenceVisibility();
     this._reloadRoadworkNeeds(false);
     this._reloadReferenceActivities();
-    this.userDrawSource.clear();   // eventuell alte Skizze entfernen
+    this.userDrawSource.clear();
 
-    // Allow selecting polygons from either reference layer.
-    const referenceLayer = this.map.getLayers().getArray().find(
-      (layer): layer is VectorLayer<VectorSource> =>
-        layer instanceof VectorLayer &&
-        layer.getSource() === this.referenceActivitySource
-    );
-    this.copySelect = new Select({
-      layers: referenceLayer ? [this.roadWorkNeedLayer, referenceLayer] : [this.roadWorkNeedLayer],
+    // Collect every hit, including polygons hidden underneath another polygon.
+    // Do not let the render order choose the geometry or save an ambiguous hit.
+    this.copyClickKey = this.map.on('singleclick', event => {
+      this.findCopyCandidates(event.pixel);
+    });
+  }
+
+  private findCopyCandidates(pixel: number[]): void {
+    if (!this.isInCopyExistingMode) return;
+    const hits = this.map.getFeaturesAtPixel(pixel, {
+      layerFilter: layer => layer === this.roadWorkNeedLayer || layer === this.referenceActivityLayer,
       hitTolerance: 5
     });
-    this.map.addInteraction(this.copySelect);
+    const polygons = hits.filter((hit): hit is Feature<Polygon> =>
+      hit instanceof Feature && hit.getGeometry() instanceof Polygon);
+    this.copyCandidates = Array.from(new Set(polygons))
+      .sort((a, b) => this.copyCandidateArea(a) - this.copyCandidateArea(b));
+  }
 
-    // Einmaliges Auswählen beobachten
-    const onSelect = (e: SelectEvent) => {
-      if (e.selected.length) {
-        const needFeat = e.selected[0] as Feature<Polygon>;
-        const cloned = (needFeat.getGeometry() as Polygon).clone();
+  copyCandidateArea(feature: Feature<Polygon>): number {
+    // The map and polygons use LV95 (metres), so the result is in square metres.
+    return feature.getGeometry()?.getArea() ?? 0;
+  }
 
-        // aufs Zeichen-Layer legen, damit die roten "User-Vertices" erscheinen
-        const draft = new Feature({ geometry: cloned });
-        this.userDrawSource.addFeature(draft);
+  /** Only an explicit choice copies and saves the selected polygon. */
+  copyCandidate(feature: Feature<Polygon>): void {
+    if (!this.isInCopyExistingMode || !this.copyCandidates.includes(feature)) return;
+    const polygon = feature.getGeometry();
+    if (!polygon || !this.roadWorkActivityFeat?.properties?.isEditingAllowed) return;
 
-        // Geometrie in das Vorhaben schreiben
-        if (this.roadWorkActivityFeat) {
-          this.roadWorkActivityFeat.geometry = RoadworkPolygon.convertFromOlPolygon(cloned);
-        }
+    const cloned = polygon.clone();
+    this.userDrawSource.clear();
+    this.userDrawSource.addFeature(new Feature({ geometry: cloned }));
+    this.roadWorkActivityFeat.geometry = RoadworkPolygon.convertFromOlPolygon(cloned);
+    this.endEditing('save');
+  }
 
-        // gleich speichern – oder dem Nutzer die Save-Schaltfläche lassen
-        this.endEditing('save');
-      }
-    };
-
-    this.copySelect.once('select', onSelect);
+  private clearCopySelection(): void {
+    this.copyCandidates = [];
+    if (this.copyClickKey) {
+      unByKey(this.copyClickKey);
+      this.copyClickKey = undefined;
+    }
   }
 
   /** Refresh suggestion list of addresses for the current search string. */
@@ -667,6 +673,7 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
     this.roadWorkActivityService.getRoadWorkActivities({ summary: true }).subscribe({
       next: (activities) => {
         if (requestId !== this.referenceActivitiesRequestId) return;
+        this.copyCandidates = [];
         this.referenceActivitySource.clear();
         for (const activity of activities) {
           if (!activity.geometry?.coordinates || activity.geometry.coordinates.length < 4) continue;
@@ -677,6 +684,9 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
           const feature = new Feature({ geometry: polygon });
           feature.set('referenceKind', 'activity');
           feature.set('referenceUuid', activity.properties.uuid);
+          const number = activity.properties.roadWorkActivityNo;
+          feature.set('referenceLabel', 'Bauvorhaben' + (number ? ' ' + number : '') + ': ' +
+            (activity.properties.name || activity.properties.uuid));
           this.referenceActivitySource.addFeature(feature);
         }
         this.referenceActivitySource.changed();
@@ -691,6 +701,7 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
    */
   private _putRoadworksOnMap(refreshExtent: boolean) {
     // Layer leeren, bevor wir neue Features hinzufügen:
+    this.copyCandidates = [];
     this.roadWorkNeedSource.clear();
     
     let i: number = 0;
@@ -707,6 +718,9 @@ export class EditActivityMapComponent implements OnInit, OnChanges {
       needFeature.set("status", roadWorkNeedFeature.properties.status);
       needFeature.set('referenceKind', 'need');
       needFeature.set('referenceUuid', roadWorkNeedFeature.properties.uuid);
+      needFeature.set('referenceLabel',
+        (roadWorkNeedFeature.properties.isMinorWork ? 'Kleinmassnahme: ' : 'Bedarf: ') +
+        (roadWorkNeedFeature.properties.name || roadWorkNeedFeature.properties.uuid));
 
       this.roadWorkNeedSource.addFeature(needFeature);
     }
